@@ -72,18 +72,18 @@ const SPHERE = new THREE.SphereGeometry(1, 14, 10);
 const KINDS = {
   stag: { // ニホンジカのオス (冬毛: 灰褐色)
     back: 0x5e4a3a, belly: 0x9c8a74, leg: 0x6a5644, legLow: 0x4a3c30, hoof: 0x1e1a18, rump: 0xf1ede6,
-    s: 1.0, legUp: 0.31, legLo: 0.38, bodyL: 0.52, bodyW: 0.16, bodyH: 0.22,
+    s: 1.1, legUp: 0.31, legLo: 0.38, bodyL: 0.55, bodyW: 0.16, bodyH: 0.22,
     neckL: 0.5, neckW: 0.062, neckRest: 0.38, headL: 0.27, antler: true, score: 150,
   },
   doe: { // メス (やや小さく淡い)
     back: 0x6e5641, belly: 0xb09c84, leg: 0x7a6450, legLow: 0x56463a, hoof: 0x1e1a18, rump: 0xf1ede6,
-    s: 0.9, legUp: 0.3, legLo: 0.37, bodyL: 0.5, bodyW: 0.145, bodyH: 0.2,
+    s: 0.95, legUp: 0.3, legLo: 0.37, bodyL: 0.52, bodyW: 0.145, bodyH: 0.2,
     neckL: 0.45, neckW: 0.05, neckRest: 0.4, headL: 0.25, antler: false, score: 100,
   },
   horse: { // 白馬
     // 細身で脚の長い、静かに歩く白馬。影の側はわずかに青緑を帯びる
     back: 0xf6f8f4, belly: 0xc9dcd6, leg: 0xe6eeea, legLow: 0xd2e0dc, hoof: 0x8a9a96, rump: null, mane: 0xf4f8f6,
-    s: 1.0, legUp: 0.52, legLo: 0.58, bodyL: 0.72, bodyW: 0.19, bodyH: 0.27,
+    s: 1.08, legUp: 0.52, legLo: 0.58, bodyL: 0.74, bodyW: 0.23, bodyH: 0.3,
     neckL: 0.76, neckW: 0.09, neckRest: 0.72, headL: 0.5, antler: false, score: 1000, lw: 0.042,
   },
 };
@@ -259,6 +259,9 @@ export class Quadruped {
     this.body.localToWorld(p.set(0, 0, K.bodyL * 0.45));
     out.push({ c: p.clone(), r: K.bodyH * 1.05 * s, part: 'body' });
     this.body.localToWorld(p.set(0, 0, -K.bodyL * 0.5));
+    out.push({ c: p.clone(), r: K.bodyH * 1.05 * s, part: 'body' });
+    // 胴の中央 (前後の球の間に隙間ができないように)
+    this.body.localToWorld(p.set(0, 0, 0));
     out.push({ c: p.clone(), r: K.bodyH * 1.05 * s, part: 'body' });
     this.neck.localToWorld(p.set(0, K.neckL * 0.5, 0));
     out.push({ c: p.clone(), r: K.neckW * 1.7 * s, part: 'body' });

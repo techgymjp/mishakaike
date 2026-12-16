@@ -330,7 +330,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
       }
       if (!can && this.state !== 'alert') { this.charge = -1; F.tele.visible = false; return null; }
       this.charge += dt;
-      const head = this.spheres[3] ? this.spheres[3].c : this.q.root.position;
+      const hs = this.spheres.find((q) => q.part === 'head'); const head = hs ? hs.c : this.q.root.position;
       F.origin.copy(head);
       // 舟を追い、放つ直前の 0.8 秒は狙いを固定
       if (this.charge < BEAM_CHARGE - BEAM_LOCK) this.aim.set(player.pos.x, 0.9, player.pos.z);
@@ -1172,7 +1172,9 @@ export function createGame({ scene, camera, renderer, T, env }) {
       shake = Math.max(0, shake - dt * 1.5);
     }
     player.zoom += ((player.zoomHeld ? 1 : 0) - player.zoom) * Math.min(1, dt * 8);
-    const fov = 60 - player.zoom * 36;
+    // 人の目に近い画角 (横長画面で縦 48°)。縦長画面は横が狭くなりすぎないよう広げる
+    const base = camera.aspect >= 1 ? 48 : 62;
+    const fov = base * (1 - player.zoom * 0.6);
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   }
 
