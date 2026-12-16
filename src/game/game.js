@@ -20,7 +20,6 @@ const RELOAD_T = 1.15;
 const PITCH_MIN = -15 * DEG, PITCH_MAX = 45 * DEG;
 const EYE = 0.95; // 水面からの目の高さ (舟の中で膝をつく)
 const SENS = 0.0022;
-const PINS = [25, 50, 75, 100, 125];
 const NAMES = { stag: '牡鹿', doe: '雌鹿', horse: '白馬' };
 const rand = (a, b) => a + Math.random() * (b - a);
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches || /[?&]touch\b/.test(location.search);
@@ -646,10 +645,12 @@ export function createGame({ scene, camera, renderer, T, env }) {
     if (arrowsLeft <= 0) { flash('矢が尽きた'); return; }
     arrowsLeft--; shots++;
     reload = RELOAD_T;
-    const dir = aimF.clone();
     const obj = makeArrow();
     // 射手が見えていれば弓の矢摺から、一人称なら目の少し前から
-    const p = archer.root.visible ? archer.restWorld() : eyeW.clone().addScaledVector(dir, 0.6).add(new V3(0, -0.05, 0));
+    const p = archer.root.visible ? archer.restWorld() : eyeW.clone().addScaledVector(aimF, 0.6).add(new V3(0, -0.05, 0));
+    // 照準の○に重ねた所 (獲物・岸・水面。空なら 150m 先) に届くよう、落下と風を見込んで放つ角度を自動で決める
+    rangeFind();
+    const dir = ballistic(p, _ac.copy(eyeW).addScaledVector(aimF, isFinite(ray.d) && ray.d > 0 ? Math.min(ray.d, 250) : 150));
     obj.position.copy(p).addScaledVector(dir, -0.85);
     obj.lookAt(_a.copy(obj.position).sub(dir));
     scene.add(obj);
@@ -663,6 +664,23 @@ export function createGame({ scene, camera, renderer, T, env }) {
   }
 
   const _a = new V3(), _b = new V3(), _ab = new V3(), _ac = new V3();
+  /** p から target に初速 ARROW_V で届く向き (低い弾道)。風で流される分は狙いを風上へずらして打ち消す */
+  function ballistic(p, target) {
+    windVec.set(Math.cos(scenery.windDir), 0, Math.sin(scenery.windDir)).multiplyScalar(scenery.wind * 5.5);
+    const T = target.clone();
+    let dir = new V3();
+    for (let it = 0; it < 3; it++) {
+      const dx = T.x - p.x, dz = T.z - p.z, d = Math.max(0.01, Math.hypot(dx, dz)), h = T.y - p.y;
+      const v2 = ARROW_V * ARROW_V;
+      const disc = v2 * v2 - G * (G * d * d + 2 * h * v2);
+      const th = disc >= 0 ? Math.atan((v2 - Math.sqrt(disc)) / (G * d)) : Math.PI / 4;
+      dir.set((dx / d) * Math.cos(th), Math.sin(th), (dz / d) * Math.cos(th));
+      // 飛ぶ時間から風の流れを見積もり、その分だけ逆へ狙う
+      const tFly = d / (ARROW_V * Math.cos(th));
+      T.copy(target).addScaledVector(windVec, -0.5 * tFly * tFly);
+    }
+    return dir;
+  }
   function segSphere(a, b, c, r) {
     _ab.subVectors(b, a);
     const l2 = _ab.lengthSq();
@@ -1504,7 +1522,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     ui.windArrow.style.transform = `rotate(${Math.atan2(lx, -lz)}rad)`;
     ui.wind.textContent = scenery.wind < 0.07 ? '無風' : `${(scenery.wind * 6).toFixed(1)} m/s`;
 
-    // 照準と照準器のピン (距離ごとの落下を補正する仰角)
+    // 照準 (落下と風は放つときに自動で見込むので、○に獲物を重ねればよい)
     const cx = W / 2, cy = H / 2;
     const tanH = Math.tan((camera.fov * DEG) / 2);
     hctx.lineWidth = 1.5;
@@ -1519,15 +1537,6 @@ export function createGame({ scene, camera, renderer, T, env }) {
     hctx.fillRect(cx - 1, cy - 1, 2, 2);
     hctx.font = '11px system-ui, sans-serif';
     hctx.textBaseline = 'middle';
-    for (const d of PINS) {
-      const th = 0.5 * Math.asin(Math.min(1, (G * d) / (ARROW_V * ARROW_V)));
-      const y = cy + (Math.tan(th) / tanH) * (H / 2);
-      if (y > H - 40) break;
-      hctx.strokeStyle = 'rgba(255,255,255,0.75)';
-      hctx.beginPath(); hctx.moveTo(cx - 7, y); hctx.lineTo(cx + 7, y); hctx.stroke();
-      hctx.fillStyle = 'rgba(255,255,255,0.75)';
-      hctx.fillText(`${d}`, cx + 11, y);
-    }
     // 画面外の獲物を示す印
     for (const a of animals) {
       if (a.state === 'gone' || a.state === 'hit' || a.alpha < 0.3) continue;
@@ -1630,7 +1639,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
       player.yaw = Math.atan2(-dx, -dz);
       const d = Math.hypot(dx, dz);
       const dh = a.spheres[0] ? a.spheres[0].c.y - eyeW.y : 0;
-      player.pitch = 0.5 * Math.asin(Math.min(1, (G * d) / ARROW_V ** 2)) + Math.atan2(dh, d) + extraPitch;
+      player.pitch = Math.atan2(dh, d) + extraPitch;
     },
     fire: () => { reload = 0; fire(); },
     step: (dt = 1 / 30, n = 1) => { for (let i = 0; i < n; i++) update(dt); },
