@@ -165,6 +165,13 @@ export const sfx = {
     tone(t, 0.7, 'sine', 600, 90, 0.12, 0.005);
     noise(t, 0.6, 'bandpass', 2400, 1.5, 0.12, 0.005);
   },
+  /** 光の玉が舟の横をかすめて飛び去る (高い音から低い音へ: ドップラー) */
+  beamPass() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    tone(t, 0.55, 'sine', 1900, 520, 0.08, 0.04);
+    noise(t, 0.5, 'bandpass', 3200, 2, 0.1, 0.06);
+  },
   beamHit() {
     if (!ctx) return;
     const t = ctx.currentTime;

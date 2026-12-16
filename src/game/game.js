@@ -449,9 +449,6 @@ export function createGame({ scene, camera, renderer, T, env }) {
       const F = this.fx;
       F.flash = Math.max(0, F.flash - dt * 2.5);
       F.beamT = Math.max(0, F.beamT - dt);
-      F.beam.visible = F.beamT > 0;
-      F.beam.material.opacity = Math.min(1, F.beamT / BEAM_SHOW) * 0.42;
-      F.core.material.opacity = Math.min(1, F.beamT / BEAM_SHOW) * 0.75;
       const can = mode === 'play' && (this.state === 'enter' || this.state === 'graze' || this.state === 'leave' || this.state === 'alert') && this.alpha > 0.9 && this.dist() < 175;
       if (this.charge < 0) {
         F.tele.visible = false;
@@ -480,19 +477,11 @@ export function createGame({ scene, camera, renderer, T, env }) {
       if (this.charge >= BEAM_CHARGE) {
         this.charge = -1;
         F.tele.visible = false;
-        placeBeam(F.beam, F.origin, this.aim, 40);
-        placeBeam(F.core, F.origin, this.aim, 40);
-        F.beamT = BEAM_SHOW;
         F.flash = 1;
         sfx.beam();
         this.beamCd = rand(3.8, 6) - Math.min(this.alertness, 1) * 1.5;
-        // 当たり判定: 舟と光線の距離
-        const P = _ac.set(player.pos.x, 0.9, player.pos.z);
-        const dir = _ab.subVectors(this.aim, F.origin).normalize();
-        const t = Math.max(0, _a.subVectors(P, F.origin).dot(dir));
-        const miss = _a.copy(F.origin).addScaledVector(dir, t).distanceTo(P);
-        if (miss < 1.2) beamHit();
-        else addRipple(this.aim.x, this.aim.z, 2.2);
+        // 光の玉を放つ。舟の横を通る瞬間に、そのときの舟の位置で当たり外れが決まる
+        launchBolt(F.origin, this.aim);
       }
       return { look: clamp(dh, -1, 1) };
     }
@@ -520,6 +509,73 @@ export function createGame({ scene, camera, renderer, T, env }) {
     for (const o of [tele, beam, core]) { o.visible = false; o.frustumCulled = false; o.renderOrder = 5; group.add(o); }
     scene.add(group);
     return { group, tele, beam, core, origin: new V3(), beamT: 0, flash: 0 };
+  }
+  // 光の玉: 白馬の頭から舟へ飛ぶ。尾を引き、当たれば舟ではじけ、外れれば横をかすめて水に落ちる
+  const BOLT_V = 55;
+  const bolts = [];
+  const boltCoreMat = new THREE.MeshBasicMaterial({ color: 0xe8fffa, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const boltTailMat = new THREE.MeshBasicMaterial({ color: 0x7fffe0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+  const tailGeo = new THREE.ConeGeometry(1, 1, 12, 1, true);
+  tailGeo.translate(0, -0.5, 0); // 先端 = 原点、後ろへ広がる
+  tailGeo.rotateX(Math.PI); // 尾は -y 側 → +y 側へ (後で向きを合わせる)
+  function launchBolt(from, to) {
+    const dir = new V3().subVectors(to, from).normalize();
+    const g = new THREE.Group();
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xbffff0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    glow.scale.setScalar(2.2);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), boltCoreMat);
+    const tail = new THREE.Mesh(tailGeo, boltTailMat);
+    tail.scale.set(0.2, 5, 0.2);
+    g.add(glow, core, tail);
+    g.renderOrder = 6;
+    scene.add(g);
+    bolts.push({ g, glow, tail, p: from.clone(), v: dir.multiplyScalar(BOLT_V), t: 0, passed: false });
+  }
+  function updateBolts(dt) {
+    for (let i = bolts.length - 1; i >= 0; i--) {
+      const b = bolts[i];
+      b.t += dt;
+      const P = _ac.set(player.pos.x, 0.8, player.pos.z);
+      const before = _a.subVectors(P, b.p).dot(b.v);
+      b.p.addScaledVector(b.v, dt);
+      const after = _a.subVectors(P, b.p).dot(b.v);
+      b.g.position.copy(b.p);
+      b.tail.quaternion.setFromUnitVectors(UP, _ab.copy(b.v).normalize().negate());
+      b.glow.scale.setScalar(1.6 + Math.sin(b.t * 40) * 0.25 + camera.position.distanceTo(b.p) * 0.02);
+      let gone = false;
+      // 舟の横を通った瞬間に判定
+      if (!b.passed && before > 0 && after <= 0) {
+        b.passed = true;
+        const dir = _ab.copy(b.v).normalize();
+        const miss = _a.subVectors(P, b.p).addScaledVector(dir, -_a.dot(dir)).length();
+        if (miss < 1.3) {
+          // 当たり: 舟で光がはじける
+          const at = P.clone();
+          for (let k = 0; k < 160; k++) emit(at, _a.set(Math.random() - 0.5, Math.random() * 0.8, Math.random() - 0.5).normalize().multiplyScalar(rand(2, 9)), rand(0.5, 1.2), rand(0.15, 0.4), PCOLS[k % 2]);
+          addRipple(at.x, at.z, 2.5);
+          beamHit();
+          gone = true;
+        } else {
+          // 外れ: すぐ横をかすめる
+          sfx.beamPass();
+          flash(miss < 4 ? `かわした！ (${miss.toFixed(1)} m)` : 'かわした', 'gold');
+        }
+      }
+      // 水面や地面に落ちた / 遠くへ飛び去った
+      const gnd = Math.max(0, ground(b.p.x, -b.p.z));
+      if (!gone && (b.p.y <= gnd || b.t > 4)) {
+        if (b.t <= 4) {
+          for (let k = 0; k < 70; k++) emit(b.p, _a.set((Math.random() - 0.5) * 2, rand(2, 6), (Math.random() - 0.5) * 2), rand(0.6, 1.3), rand(0.12, 0.3), PCOLS[1]);
+          addRipple(b.p.x, b.p.z, 2.2);
+          sfx.splash(b.p.distanceTo(camera.position));
+        }
+        gone = true;
+      }
+      if (gone) {
+        scene.remove(b.g); b.glow.material.dispose(); b.g.children[1].geometry.dispose();
+        bolts.splice(i, 1);
+      }
+    }
   }
   function placeBeam(mesh, from, to, extra) {
     const dir = _ab.subVectors(to, from);
@@ -982,6 +1038,8 @@ export function createGame({ scene, camera, renderer, T, env }) {
     return [0, 0];
   }
   function clearRound() {
+    for (const b of bolts) scene.remove(b.g);
+    bolts.length = 0;
     for (const a of animals) a.dispose();
     animals.length = 0;
     for (const A of flying) scene.remove(A.obj);
@@ -1385,6 +1443,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     }
     updateArrows(dt);
     updateFx(dt);
+    updateBolts(dt);
     updateTrails(dt);
     updatePops(dt);
     placeCamera(dt, sp);
@@ -1575,6 +1634,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     get animals() { return animals; },
     get flying() { return flying; },
     get trails() { return trails; },
+    get bolts() { return bolts; },
     get stuck() { return stuck; },
     get player() { return player; },
     view: (third) => { thirdPerson = third; },
