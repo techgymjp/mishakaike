@@ -1,5 +1,5 @@
 export default {
-  'meta.title': 'Mishaka — Archery from a Boat | Mishaka Pond 3D',
+  'meta.title': 'Divine Archer: Deer Pond 3D — Archery from a Boat at Mishaka Pond',
   'meta.desc': 'A 3D recreation of Mishaka Pond in Oku-Tateshina, Chino, Nagano. Shoot deer and a white horse on the shore with a bow from a small boat. Season, time, mist and ripples change every round.',
   'load.place': 'MISHAKA-IKE · Oku-Tateshina',
   'load.terrain': 'Loading terrain data…',
@@ -9,8 +9,8 @@ export default {
   'load.season': 'Changing the season…',
   'load.fail': 'Failed to load: ',
 
-  'title.name': 'Mishaka',
-  'title.sub': 'MISHAKA · Archery from a Boat',
+  'title.name': 'Divine Archer',
+  'title.sub': 'DEER POND 3D · MISHAKA, JAPAN',
   'title.start': 'Set Out',
   'title.how': 'How to Play',
   'title.bgmOn': '♪ Music On',
@@ -78,8 +78,8 @@ export default {
   'result.share': 'Share',
   'result.copy': 'Copy link',
   'result.copied': 'Copied',
-  'share.text': 'I scored {score} as a tengu at Mishaka Pond! Stags {stag} · Does {doe} · White horse {horse}',
-  'share.textOver': 'I scored {score} as a tengu at Mishaka Pond, then the white horse’s light knocked me into the water…',
+  'share.text': 'I scored {score} in Divine Archer at Mishaka Pond! Stags {stag} · Does {doe} · White horse {horse}',
+  'share.textOver': 'I scored {score} in Divine Archer at Mishaka Pond, then the white horse’s light knocked me into the water…',
 
   'msg.viewThird': 'View from behind the tengu',
   'msg.viewFirst': 'View through the tengu’s eyes',

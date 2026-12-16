@@ -201,3 +201,5 @@ html:is([lang="th"], [lang="ar"], [lang="hi"]) #game .gt { padding-left: 0; }
 #game .card { top: calc(50% - var(--banner-h, 0px) / 2); max-height: calc(94vh - var(--banner-h, 0px)); }
 /* アプリではパソコンの操作列を出さない */
 body.native #game .keys tr > :nth-child(2) { display: none; }
+/* 英語の題字 (Divine Archer) は長いので字間を詰めて 1 行に */
+html[lang="en"] #game .gt { font-size: 46px; letter-spacing: 0.14em; padding-left: 0.14em; white-space: nowrap; }
