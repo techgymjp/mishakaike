@@ -99,45 +99,158 @@ export function createGame({ scene, camera, renderer, T, env }) {
       }
     }
   }
-  const roadSpots = [];
+  // 県道を 3 m 間隔に並べ直した点列 (道を歩く動物用)
+  const roadPts = [];
   {
     const R = T.meta.road;
     for (let i = 0; i < R.length - 1; i++) {
       const a = R[i], b = R[i + 1];
       const seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const nx = -(b[1] - a[1]) / seg, ny = (b[0] - a[0]) / seg;
-      for (let s = 0; s < seg; s += 6) {
-        const x = a[0] + (b[0] - a[0]) * (s / seg), y = a[1] + (b[1] - a[1]) * (s / seg);
-        const r = Math.hypot(x, y);
-        if (r > 170 || sdf(x, y) > -8) continue;
-        // 池が見通せる側から現れ、道を渡っていく
-        const side = sdf(x + nx * 10, y + ny * 10) > sdf(x - nx * 10, y - ny * 10) ? 1 : -1;
-        roadSpots.push({ x, y, fx: x - nx * side * 30, fy: y - ny * side * 30, lx: x + nx * side * 14, ly: y + ny * side * 14, kind: 'road' });
-      }
+      for (let t = 0; t < seg; t += 3) roadPts.push([a[0] + (b[0] - a[0]) * (t / seg), a[1] + (b[1] - a[1]) * (t / seg)]);
     }
+  }
+  const nearestRoad = (x, y) => {
+    let bi = 0, bd = 1e9;
+    for (let i = 0; i < roadPts.length; i++) {
+      const d = Math.hypot(roadPts[i][0] - x, roadPts[i][1] - y);
+      if (d < bd) { bd = d; bi = i; }
+    }
+    return [bi, bd];
+  };
+  // 道に近い岸 (道を降りてきて岸へ寄れる所)
+  for (const sp of shoreSpots) { const [i, d] = nearestRoad(sp.x, sp.y); sp.road = i; sp.roadD = d; }
+
+  // ------------------------------------------------------------ 動物の道筋
+  // 岸辺の歩き道: 池の輪郭に沿って水際から off m 外側
+  const PP = T.meta.pond;
+  const shoreOK = (x, y) => { const h = ground(x, y); return h > 0.12 && h < 6 && T.field(T.slope, x, y) < 0.62; };
+  function shoreWalk(x, y, dir, L) {
+    let i0 = 0, bd = 1e9;
+    PP.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; i0 = i; } });
+    const off = rand(2.5, 4.5);
+    const out = [];
+    let len = 0, px = x, py = y;
+    for (let k = 1; k < PP.length && len < L; k++) {
+      const p = PP[((i0 + dir * k) % PP.length + PP.length) % PP.length];
+      const [gx, gy] = sdfGrad(p[0], p[1]);
+      const qx = p[0] - gx * off, qy = p[1] - gy * off;
+      if (!shoreOK(qx, qy)) break;
+      len += Math.hypot(qx - px, qy - py); px = qx; py = qy;
+      out.push([qx, qy]);
+    }
+    return out;
+  }
+  // 山へ: (ox, oy) の向きを中心に、いちばん高く登れる所を選ぶ
+  function uphill(x, y, ox, oy, dist) {
+    const base = Math.atan2(oy, ox);
+    let best = null, bs = -1e9;
+    for (let k = -5; k <= 5; k++) {
+      const a = base + k * 0.22;
+      const tx = x + Math.cos(a) * dist, ty = y + Math.sin(a) * dist;
+      if (sdf(tx, ty) > -8 || Math.hypot(tx, ty) > 420) continue;
+      const h = ground(tx, ty) - ground(x, y);
+      // 登りを好むが、崖のような所 (40m 以上) は避ける。道は横切らない
+      const sc = Math.min(h, 40) - Math.max(0, h - 40) * 2 - (nearestRoad(tx, ty)[1] < 6 ? 30 : 0) - Math.abs(k) * 0.6 + rand(0, 4);
+      if (sc > bs) { bs = sc; best = [tx, ty]; }
+    }
+    return best || [x + ox * dist, y + oy * dist];
+  }
+  // 途中に 1 点はさんで、斜面を斜めに降りる (登る) ような道にする
+  function slopePath(from, to, n = 3) {
+    const out = [];
+    const dx = to[0] - from[0], dy = to[1] - from[1], l = Math.hypot(dx, dy) || 1;
+    const side = rand(-0.22, 0.22) * l;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, w = Math.sin(t * Math.PI);
+      out.push([from[0] + dx * t - (dy / l) * side * w, from[1] + dy * t + (dx / l) * side * w]);
+    }
+    return out;
+  }
+  const roadRun = (i0, i1) => {
+    const out = [], st = i1 > i0 ? 1 : -1;
+    for (let i = i0; i !== i1; i += st) if (roadPts[i]) out.push(roadPts[i]);
+    return out;
+  };
+  /**
+   * 道筋を作る。
+   *   mountain: 山の斜面 → 岸へ降りる → 水際を歩く → 別の所から山へ登って去る
+   *   road:     県道を歩いて降りてくる → 岸へ → 水際を歩く → 道へ上がり、道を歩いて去る
+   * 各点 { x, y, v: 速さ, phase: enter / graze / leave, pause: 立ち止まって草を食む秒数 }
+   */
+  function buildRoute(kind, spot, type) {
+    const horse = kind === 'horse';
+    const vDown = horse ? 1.5 : 1.9, vShore = horse ? 0.95 : 1.2, vUp = horse ? 1.6 : 2.0, vRoad = horse ? 1.7 : 2.1;
+    const route = [];
+    const add = (pts, v, phase, pauseP = 0) => {
+      for (const [x, y] of pts) route.push({ x, y, v, phase, pause: Math.random() < pauseP ? rand(1.8, 4.5) : 0 });
+    };
+    let start;
+    if (type === 'road') {
+      // 道の高い側から降りてくる
+      const n = 17 + Math.floor(Math.random() * 6);
+      const a0 = Math.max(0, spot.road - n), a1 = Math.min(roadPts.length - 1, spot.road + n);
+      const from = ground(...roadPts[a0]) > ground(...roadPts[a1]) ? a0 : a1;
+      start = roadPts[from];
+      add(roadRun(from, spot.road), vRoad, 'enter');
+      route.at(-1).pause = rand(1.5, 3); // 道の端で一度立ち止まって池を見る
+      add(slopePath(roadPts[spot.road], [spot.x, spot.y], 3), vDown, 'enter');
+    } else {
+      start = uphill(spot.x, spot.y, spot.out[0], spot.out[1], horse ? rand(32, 45) : rand(30, 50));
+      add(slopePath(start, [spot.x, spot.y], 4), vDown, 'enter');
+    }
+    // 水際を歩く (行けない向きなら反対へ)
+    const L = horse ? rand(30, 50) : rand(16, 36);
+    let dir = Math.random() < 0.5 ? 1 : -1;
+    let walk = shoreWalk(spot.x, spot.y, dir, L);
+    if (walk.length < 3) { dir = -dir; walk = shoreWalk(spot.x, spot.y, dir, L); }
+    add(walk, vShore, 'graze', horse ? 0.08 : 0.3);
+    if (route.at(-1).phase === 'graze') route.at(-1).pause = horse ? rand(3, 6) : rand(2, 5);
+    const end = walk.length ? walk.at(-1) : [spot.x, spot.y];
+    if (type === 'road') {
+      const [ri] = nearestRoad(end[0], end[1]);
+      add(slopePath(end, roadPts[ri], 3), vUp, 'leave');
+      // 来た方とは逆へ道を歩いて去る (行き止まりなら来た方へ)
+      const away = route[0] && nearestRoad(route[0].x, route[0].y)[0] > ri ? -1 : 1;
+      let r1 = ri + away * 15;
+      if (r1 < 0 || r1 >= roadPts.length) r1 = ri - away * 15;
+      add(roadRun(ri, clamp(r1, 0, roadPts.length - 1)), vRoad, 'leave');
+    } else {
+      const [gx, gy] = sdfGrad(end[0], end[1]);
+      const up = uphill(end[0], end[1], -gx, -gy, rand(32, 48));
+      add(slopePath(end, up, 4), vUp, 'leave');
+    }
+    // 残りの道のり (フェードアウト用)
+    for (let i = route.length - 1; i >= 0; i--) {
+      const n = route[i + 1];
+      route[i].rest = n ? n.rest + Math.hypot(n.x - route[i].x, n.y - route[i].y) : 0;
+    }
+    return { start, route };
   }
 
   // ------------------------------------------------------------ 動物
   const animals = [];
   class Animal {
-    constructor(kind, spot) {
+    constructor(kind, spot, type = 'mountain') {
       this.kind = kind;
       this.q = new Quadruped(kind);
+      this.q.root.rotation.order = 'YXZ'; // 向き → 斜面に合わせた前後の傾き
       this.K = ANIMAL_KINDS[kind];
       this.spot = spot;
-      this.x = spot.fx; this.y = spot.fy;
+      this.type = type;
+      const R = buildRoute(kind, spot, type);
+      this.route = R.route; this.ri = 0; this.pauseT = 0; this.walked = 0;
+      this.x = R.start[0]; this.y = R.start[1];
       this.state = 'enter';
       this.t = 0;
-      this.stay = kind === 'horse' ? rand(32, 42) : rand(14, 30);
       if (kind === 'horse') {
         this.beamCd = rand(3, 4.5); // 次の光線まで
         this.charge = -1; // 溜め中の経過 (秒)
         this.aim = new V3();
         this.fx = makeBeamFx();
-        this.strollDir = Math.random() < 0.5 ? 1 : -1;
       }
       this.alertness = 0;
-      this.heading = Math.atan2(spot.x - spot.fx, -(spot.y - spot.fy));
+      const w0 = this.route[0];
+      this.heading = Math.atan2(w0.x - this.x, -(w0.y - this.y));
       this.look = 0;
       this.headDown = 0;
       this.alpha = 0;
@@ -153,6 +266,45 @@ export function createGame({ scene, camera, renderer, T, env }) {
       const h = ground(this.x, this.y);
       this.q.root.position.set(this.x, h, -this.y);
       this.q.root.rotation.y = this.heading;
+      // 斜面に合わせて体を前後に傾ける (登りは鼻先が上)
+      const L = 0.7 * this.K.s, sx = Math.sin(this.heading), sy = -Math.cos(this.heading);
+      const slope = (ground(this.x + sx * L, this.y + sy * L) - ground(this.x - sx * L, this.y - sy * L)) / (2 * L);
+      const want = -Math.atan(clamp(slope, -0.9, 0.9)) * 0.8;
+      this.tilt = (this.tilt || 0) + (want - (this.tilt || 0)) * 0.15;
+      this.q.root.rotation.x = this.tilt;
+    }
+    /** 逃げる先: 道の上なら道を舟から遠い方へ、それ以外は山の上へ */
+    escape() {
+      const ax = this.x - player.pos.x, ay = this.y + player.pos.z, l = Math.hypot(ax, ay) || 1;
+      const [ri, rd] = nearestRoad(this.x, this.y);
+      if (rd < 5) {
+        const a = roadPts[clamp(ri - 30, 0, roadPts.length - 1)], b = roadPts[clamp(ri + 30, 0, roadPts.length - 1)];
+        const da = Math.hypot(a[0] - player.pos.x, a[1] + player.pos.z), db = Math.hypot(b[0] - player.pos.x, b[1] + player.pos.z);
+        return da > db ? a : b;
+      }
+      const [gx, gy] = sdfGrad(this.x, this.y);
+      return uphill(this.x, this.y, ax / l - gx, ay / l - gy, 60);
+    }
+    /** 道筋をたどる。戻り値: 速さ (0 なら立ち止まり中) */
+    follow(dt, still) {
+      const w = this.route[this.ri];
+      if (!w) { this.state = 'gone'; return 0; }
+      if (this.state !== 'alert') this.state = w.phase;
+      // 現れるときは山 (道) の奥からすっと、去るときは道のりの終わりで薄れる
+      const rest = Math.hypot(w.x - this.x, w.y - this.y) + w.rest;
+      this.alpha = Math.min(1, this.walked / 7, rest / 9);
+      if (still) return 0;
+      if (this.pauseT > 0) {
+        this.pauseT -= dt;
+        if (this.pauseT <= 0) this.ri++;
+        return 0;
+      }
+      const x0 = this.x, y0 = this.y;
+      if (this.moveToward(w.x, w.y, w.v, dt) || Math.hypot(w.x - this.x, w.y - this.y) < 0.8) {
+        if (w.pause > 0) this.pauseT = w.pause; else this.ri++;
+      }
+      this.walked += Math.hypot(this.x - x0, this.y - y0);
+      return w.v;
     }
     moveToward(tx, ty, sp, dt) {
       const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy);
@@ -171,12 +323,8 @@ export function createGame({ scene, camera, renderer, T, env }) {
       if (this.state === 'flee' || this.state === 'hit' || this.state === 'gone') return;
       this.state = 'flee';
       this.t = 0;
-      // 森の奥へ
-      const s = this.spot;
-      const ox = s.kind === 'shore' ? s.out[0] : (s.fx - s.x) / 30;
-      const oy = s.kind === 'shore' ? s.out[1] : (s.fy - s.y) / 30;
-      const side = Math.random() < 0.5 ? -1 : 1;
-      this.target = [this.x + ox * 60 - oy * 25 * side, this.y + oy * 60 + ox * 25 * side];
+      // 山の上へ (道の上なら道を) 駆けて逃げる
+      this.target = this.escape();
       if (this.kind === 'horse') sfx.neigh(this.dist());
       else if (reason !== 'quiet') sfx.alarm(this.dist());
       sfx.hooves(this.dist(), this.kind === 'horse' ? 10 : 6);
@@ -204,8 +352,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
       this.t += dt;
       const K = this.K;
       let gait = 0, sp = 0, headDown = 0, look = 0;
-      const walkV = this.kind === 'horse' ? 1.4 : 1.1;
-      const runV = this.kind === 'horse' ? 10.5 : 8.5;
+            const runV = this.kind === 'horse' ? 11 : 9.5;
       // 舟が近いと警戒
       const d = this.dist();
       const near = this.kind === 'horse' ? 38 : 26;
@@ -214,37 +361,17 @@ export function createGame({ scene, camera, renderer, T, env }) {
       if (this.alertness > 1 && this.state !== 'hit') this.flee();
 
       switch (this.state) {
-        case 'enter': {
-          this.alpha = Math.min(1, this.alpha + dt * 0.7);
-          gait = 1; sp = walkV;
-          if (this.moveToward(this.target[0], this.target[1], sp, dt)) { this.state = 'graze'; this.t = 0; }
-          break;
-        }
-        case 'graze': {
-          headDown = Math.sin(this.t * 0.7) > -0.6 ? 1 : 0;
-          if (this.kind === 'horse' && this.spot.out) {
-            // 首を垂れ、岸に沿ってゆっくり歩く
-            headDown = 0.28;
-            const [ox, oy] = this.spot.out;
-            if (Math.hypot(this.target[0] - this.x, this.target[1] - this.y) < 0.5) {
-              this.strollDir *= -1;
-              const L = rand(8, 16);
-              let tx = this.spot.x - oy * L * this.strollDir, ty = this.spot.y + ox * L * this.strollDir;
-              if (T.field(T.slope, tx, ty) > 0.6 || ground(tx, ty) < 0.15) { tx = this.spot.x; ty = this.spot.y; }
-              this.target = [tx, ty];
-            }
-          }
-          // ときどき数歩歩く
-          if (this.spot.kind === 'road' && this.t > 3 && this.t < 3.1) this.target = [this.spot.lx, this.spot.ly];
-          if (Math.hypot(this.target[0] - this.x, this.target[1] - this.y) > 0.4 && this.charge < 0) {
-            gait = 1; sp = walkV * (this.kind === 'horse' ? 0.6 : 0.7);
-            this.moveToward(this.target[0], this.target[1], sp, dt);
-          }
-          if (this.t > this.stay) {
-            this.state = 'leave';
-            this.t = 0;
-            const s = this.spot;
-            this.target = s.kind === 'shore' ? [s.fx + rand(-15, 15), s.fy + rand(-15, 15)] : [s.lx * 2 - s.x, s.ly * 2 - s.y];
+        case 'enter':
+        case 'graze':
+        case 'leave': {
+          const charging = this.kind === 'horse' && this.charge >= 0;
+          sp = this.follow(dt, charging);
+          if (sp > 0) {
+            gait = 1;
+            // 白馬は首を垂れて静かに歩く
+            headDown = this.kind === 'horse' ? 0.28 : 0;
+          } else if (!charging) {
+            headDown = this.state === 'graze' ? (Math.sin(this.t * 0.7) > -0.6 ? 1 : 0.2) : 0;
           }
           break;
         }
@@ -254,13 +381,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
           const want = Math.atan2(src[0] - this.x, -(src[1] - this.y));
           let dh = want - this.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
           look = clamp(dh, -1, 1);
-          if (this.t > rand(2.5, 4.5)) { this.state = 'graze'; this.t = 0; this.alertness *= 0.6; }
-          break;
-        }
-        case 'leave': {
-          gait = 1; sp = walkV;
-          if (this.moveToward(this.target[0], this.target[1], sp, dt) || this.t > 30) this.state = 'gone';
-          this.alpha = Math.min(this.alpha, 1 - smoothstep(18, 30, this.t));
+          if (this.t > rand(2.5, 4.5)) { this.state = this.route[this.ri] ? this.route[this.ri].phase : 'leave'; this.t = 0; this.alertness *= 0.6; }
           break;
         }
         case 'flee': {
@@ -317,7 +438,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
       F.beam.visible = F.beamT > 0;
       F.beam.material.opacity = Math.min(1, F.beamT / BEAM_SHOW) * 0.42;
       F.core.material.opacity = Math.min(1, F.beamT / BEAM_SHOW) * 0.75;
-      const can = mode === 'play' && (this.state === 'graze' || this.state === 'alert') && this.alpha > 0.9 && this.dist() < 175;
+      const can = mode === 'play' && (this.state === 'enter' || this.state === 'graze' || this.state === 'leave' || this.state === 'alert') && this.alpha > 0.9 && this.dist() < 175;
       if (this.charge < 0) {
         F.tele.visible = false;
         if (!can) return null;
@@ -410,27 +531,26 @@ export function createGame({ scene, camera, renderer, T, env }) {
     player.vel.add(d.set(Math.random() - 0.5, 0, Math.random() - 0.5).normalize().multiplyScalar(2.5));
   }
 
-  function spawn(kind, spotOverride) {
+  function spawn(kind, spotOverride, typeOverride) {
     const px = player.pos.x, py = -player.pos.z;
-    // 池は本体が約 100m 四方 (端から端で 130〜140m)。出現は「対岸」と言える距離まで
-    const minD = kind === 'horse' ? 45 : 22;
+    // 池は本体が約 100m 四方。岸に降りてくる地点は「対岸」と言える距離に
+    const minD = kind === 'horse' ? 35 : 22;
+    // 山から降りてくるか、道を降りてくるか
+    const type = typeOverride || (Math.random() < (kind === 'horse' ? 0.3 : 0.38) ? 'road' : 'mountain');
     let pool;
     if (spotOverride) pool = [spotOverride];
     else {
-      const useRoad = kind !== 'horse' && roadSpots.length && Math.random() < 0.3;
-      const pick = (maxD) => (useRoad ? roadSpots : shoreSpots).filter((s) => {
+      const pick = (maxD) => shoreSpots.filter((s) => {
         const dd = Math.hypot(s.x - px, s.y - py);
-        return dd > minD && dd < maxD && !animals.some((a) => Math.hypot(a.x - s.x, a.y - s.y) < 12);
+        return dd > minD && dd < maxD && (type !== 'road' || s.roadD < 40) &&
+          !animals.some((a) => a.state !== 'gone' && Math.hypot(a.spot.x - s.x, a.spot.y - s.y) < 12);
       });
-      pool = pick(kind === 'horse' ? 100 : 95);
+      pool = pick(kind === 'horse' ? 65 : 90);
       if (!pool.length) pool = pick(140); // 舟が端にいて近場に場所がないとき
-      if (kind === 'horse' && pool.length) {
-        pool.sort((a, b) => Math.hypot(b.x - px, b.y - py) - Math.hypot(a.x - px, a.y - py));
-        pool = pool.slice(0, Math.max(3, pool.length >> 1));
-      }
     }
     if (!pool.length) return null;
-    const a = new Animal(kind, pool[Math.floor(Math.random() * pool.length)]);
+    if (!pool.length && type === 'road') return spawn(kind, undefined, 'mountain');
+    const a = new Animal(kind, pool[Math.floor(Math.random() * pool.length)], type);
     animals.push(a);
     if (kind === 'horse') {
       flash('白馬が現れた — 放たれる光に気をつけて', 'gold');
@@ -585,8 +705,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     an.wasHit = true;
     an.t = 0;
     if (an.fx) { an.charge = -1; an.fx.tele.visible = false; }
-    const s = an.spot;
-    an.target = s.kind === 'shore' ? [s.fx, s.fy] : [s.fx, s.fy];
+    an.target = an.escape();
     sfx.hit(dist);
     popup(an.q.root.position.clone().add(new V3(0, 2, 0)),
       `${NAMES[an.kind]} ${vital ? '急所 ' : ''}+${pts}`, an.kind === 'horse' ? 'gold' : '');
@@ -1240,8 +1359,8 @@ export function createGame({ scene, camera, renderer, T, env }) {
         const a = spawn(kind);
         // 雌鹿は群れで現れることも
         if (a && kind === 'doe' && Math.random() < 0.45) {
-          const near = shoreSpots.concat(roadSpots).filter((s) => s !== a.spot && Math.hypot(s.x - a.spot.x, s.y - a.spot.y) < 14);
-          if (near.length) spawn(Math.random() < 0.3 ? 'stag' : 'doe', near[Math.floor(Math.random() * near.length)]);
+          const near = shoreSpots.filter((s) => s !== a.spot && Math.hypot(s.x - a.spot.x, s.y - a.spot.y) < 14 && (a.type !== 'road' || s.roadD < 40));
+          if (near.length) spawn(Math.random() < 0.3 ? 'stag' : 'doe', near[Math.floor(Math.random() * near.length)], a.type);
         }
         spawnT = rand(5, 11);
       }
@@ -1279,7 +1398,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
       viewBow.set(drawAmt, arrowOn && drawAmt > 0.12, dt);
       viewBow.root.position.set(0, Math.sin(clock * 1.6) * 0.004, 0);
       sfx.ambient(scenery.wind * gust, scenery.season, scenery.hour, player.vel.length());
-      const horseLive = animals.some((a) => a.kind === 'horse' && (a.state === 'graze' || a.state === 'enter' || a.state === 'alert'));
+      const horseLive = animals.some((a) => a.kind === 'horse' && (a.state === 'graze' || a.state === 'enter' || a.state === 'leave' || a.state === 'alert'));
       music.setScene(horseLive ? 'horse' : 'play');
       rangeFind();
     }
@@ -1435,8 +1554,10 @@ export function createGame({ scene, camera, renderer, T, env }) {
   window.__game = {
     start: (sc) => { if (sc) scenery = Object.assign(randomScenery(), sc); resetRound(); setMode('play'); },
     scenery: async (sc) => applyScenery(Object.assign(randomScenery(), sc)),
-    spawn: (kind, i) => spawn(kind, i != null ? shoreSpots[i % shoreSpots.length] : undefined),
-    spots: () => ({ shore: shoreSpots.length, road: roadSpots.length }),
+    spawn: (kind, i, type) => spawn(kind, i != null ? shoreSpots[i % shoreSpots.length] : undefined, type),
+    spots: () => ({ shore: shoreSpots.length, nearRoad: shoreSpots.filter((s) => s.roadD < 40).length, road: roadPts.length }),
+    routes: () => animals.map((a) => ({ kind: a.kind, type: a.type, state: a.state, x: a.x, y: a.y, h: ground(a.x, a.y), route: a.route.map((w) => [w.x, w.y, w.phase, ground(w.x, w.y)]) })),
+    pond: () => ({ pond: T.meta.pond, road: roadPts }),
     aim(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },
     aimAt(a, extraPitch = 0) {
       const dx = a.x - camera.position.x, dz = -a.y - camera.position.z;
