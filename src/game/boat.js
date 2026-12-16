@@ -105,6 +105,33 @@ export function createBoat() {
   oar.position.set(0.42, D * 0.62, -0.1);
   oar.rotation.y = 0.05;
   g.add(oar);
+  // 水面のふた: 舟の内側の水面の高さに、色を描かず深度だけを書く板を置く。
+  // 舟の底は水面より下にあるので、これがないと上から見たとき水面が舟の中にかぶさる
+  {
+    const yw = 0.17; // 舟の局所座標での水面より少し上 (舟は −0.12 沈み、上下に揺れる)
+    const out = [];
+    for (let i = 0; i <= nu; i++) {
+      const u = -1 + (2 * i) / nu;
+      const w = half(u);
+      const sheer = 0.06 * u * u + (u > 0 ? 0.12 * Math.pow(u, 3) : 0);
+      const d = D * (u > 0 ? 1 - 0.55 * Math.pow(u, 2) : 1 - 0.25 * Math.pow(u, 4));
+      // 断面 x = w cos a, y = sheer - d sin(a)^0.6 + 0.55D が yw になる a を探す
+      const k = (sheer + D * 0.55 - yw) / d;
+      if (k <= 0 || k >= 1) continue;
+      const sa = Math.pow(k, 1 / 0.6);
+      const x = w * Math.sqrt(1 - sa * sa) * 0.97;
+      out.push([x, -u * L * 0.5]);
+    }
+    const shape = new THREE.Shape();
+    out.forEach(([x, z], i) => (i ? shape.lineTo(x, z) : shape.moveTo(x, z)));
+    for (let i = out.length - 1; i >= 0; i--) shape.lineTo(-out[i][0], out[i][1]);
+    const capGeo = new THREE.ShapeGeometry(shape);
+    capGeo.rotateX(Math.PI / 2); // (x, z) の平面へ
+    capGeo.translate(0, yw, 0);
+    const cap = new THREE.Mesh(capGeo, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }));
+    cap.renderOrder = 0.5; // 舟や射手を描いたあと、水 (半透明・renderOrder 1) より前
+    g.add(cap);
+  }
   g.userData.length = L;
   return g;
 }

@@ -59,7 +59,7 @@ function elbow(s, h, a, b, pole, out) {
 export function createArcher() {
   const root = new THREE.Group();
   // 弓は目から 0.62 m 前 (腕を伸ばした所)。矢羽も見せる
-  const vb = createViewBow({ fletch: true, pos: [-0.12, -0.1, -0.62] });
+  const vb = createViewBow({ fletch: true, pos: [-0.045, -0.13, -0.8] }); // 矢が口元の高さ・利き目の下に来る
   vb.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   root.add(vb.root);
 
@@ -205,7 +205,7 @@ export function createArcher() {
     update(eye, yaw, pitch, draw, arrowOn, dt, snap = false) {
       root.position.set(0, 0, 0);
       e.set(pitch, yaw, 0); aimQ.setFromEuler(e);
-      e.set(0, yaw + 0.25, 0); bodyQ.setFromEuler(e); // 腰は少し右へ開く (半身)
+      e.set(0, yaw - 1.2, 0); bodyQ.setFromEuler(e); // 体は横向き: 左肩を的へ向ける (胸は的の右を向く)
       // 弓と矢 (目の前に構える)
       vb.root.position.copy(eye);
       vb.root.quaternion.copy(aimQ);
@@ -238,22 +238,24 @@ export function createArcher() {
       });
       // 胸 (襟・梵天): 胴の中ほど、狙う向き
       chest.position.copy(hipTop).lerp(nb, 0.62);
-      chest.quaternion.copy(bodyQ).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -0.25, 0)));
+      chest.quaternion.copy(bodyQ);
       span(neck, nb, W(new V3(0, -0.05, 0.03), aimQ, eye), 0.045);
-      // 頭: 狙う向き。少し右へ傾けて弓の外から覗く
+      // 頭: 体は横向きのまま、顔だけ的へ向ける
       head.position.copy(W(new V3(0.0, 0.0, 0.02), aimQ, eye));
-      head.quaternion.copy(aimQ).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -0.12)));
-      // 肩
-      const sL = W(new V3(-0.19, -0.24, 0.05), aimQ, eye, tmp.sL);
-      const sR = W(new V3(0.19, -0.24, 0.07), aimQ, eye, tmp.sR);
+      head.quaternion.copy(aimQ);
+      // 肩: 体の左右の線上 (左肩が的の側、右肩が後ろ)
+      const bRight = new V3(1, 0, 0).applyQuaternion(bodyQ);
+      const sL = tmp.sL.copy(nb).addScaledVector(bRight, -0.18); sL.y -= 0.03;
+      const sR = tmp.sR.copy(nb).addScaledVector(bRight, 0.18); sR.y -= 0.03;
       // 左手は弓の握り、右手は筈 (弦を引く)
       const hL = W(vb.bow.position.clone().add(new V3(0.0, -0.01, 0.02)), aimQ, eye, tmp.hL);
       const hR = vb.nock.clone().applyMatrix4(vb.root.matrixWorld);
       hR.add(new V3(0.03, -0.02, 0).applyQuaternion(aimQ));
       const right = new V3(1, 0, 0).applyQuaternion(aimQ), down = new V3(0, -1, 0), back = new V3(0, 0, 1).applyQuaternion(aimQ);
-      elbow(sL, hL, 0.33, 0.31, right.clone().multiplyScalar(-0.3).add(down), tmp.eL);
-      // 引くほど肘が後ろ上へ張る
-      elbow(sR, hR, 0.31, 0.3, right.clone().add(back.clone().multiplyScalar(0.6 + draw)).add(down.clone().multiplyScalar(0.4 - draw * 0.6)), tmp.eR);
+      // 左腕 (弓手) は的へ伸ばす。肘はわずかに外下へ
+      elbow(sL, hL, 0.34, 0.32, right.clone().multiplyScalar(-0.5).add(down), tmp.eL);
+      // 右腕 (馬手): 肘は矢の延長線上の後ろへ。引くほど高く張る
+      elbow(sR, hR, 0.31, 0.3, back.clone().add(right.clone().multiplyScalar(0.35)).add(down.clone().multiplyScalar(0.5 - draw * 0.7)), tmp.eR);
       capsule(arms.uL, sL, tmp.eL, 0.046);
       capsule(arms.fL, tmp.eL, hL, 0.036);
       capsule(arms.uR, sR, tmp.eR, 0.046);
