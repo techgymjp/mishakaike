@@ -187,8 +187,8 @@ body.playing #c { cursor: crosshair; }
 #game .share .sns.copy { background: rgba(255, 255, 255, 0.12); font-weight: 600; font-size: 12px; }
 #game[dir="rtl"] .keys td, #game[dir="rtl"] .keys th { text-align: right; }
 /* 結合文字・連結文字の言語では字間を空けない（文字が崩れるため） */
-html:is([lang="th"], [lang="ar"], [lang="hi"]) #game * { letter-spacing: 0 !important; }
-html:is([lang="th"], [lang="ar"], [lang="hi"]) #game .gt { padding-left: 0; }
+html:is([lang="th"], [lang="ar"], [lang="hi"], [lang="bn"], [lang="ur"], [lang="ta"]) #game * { letter-spacing: 0 !important; }
+html:is([lang="th"], [lang="ar"], [lang="hi"], [lang="bn"], [lang="ur"], [lang="ta"]) #game .gt { padding-left: 0; }
 /* タイトル下部: プライバシーポリシー・広告の設定・バージョン */
 #game .legal { margin-top: 12px; font-size: 11px; opacity: 0.6; display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; }
 #game .legal a { color: inherit; }
@@ -228,3 +228,8 @@ html:not([lang="ja"]):not([lang^="zh"]) #game .gt { font-size: 46px; letter-spac
   #game .share { margin-top: 8px; }
   #game .btns { margin-top: 10px; }
 }
+/* スマホ: 照準パネルが右上のレーダー (右端から 110px) に重ならないように */
+body.touch #gHud .aim { box-sizing: border-box; max-width: calc(100vw - 128px); }
+body.touch #gHud .aim > div { min-width: 0; overflow-wrap: anywhere; }
+/* ウルドゥー語: ナスタアリーク体は縦に大きいので、画面内はナスフ体で表示する */
+html[lang="ur"] #game, html[lang="ur"] #game * { font-family: "Noto Naskh Arabic", "Noto Sans Arabic", "Noto Nastaliq Urdu", sans-serif !important; }

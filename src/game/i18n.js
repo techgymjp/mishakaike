@@ -1,4 +1,4 @@
-// 20 か国語の切り替え。?lang=xx > 保存した設定 > ブラウザの言語 > 英語 の順に決める
+// 24 か国語の切り替え。?lang=xx > 保存した設定 > ブラウザの言語 > 英語 の順に決める
 import ja from './lang/ja.js';
 import en from './lang/en.js';
 
@@ -7,9 +7,10 @@ export const LANGS = [
   ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['it', 'Italiano'], ['pt', 'Português'],
   ['ru', 'Русский'], ['ar', 'العربية'], ['hi', 'हिन्दी'], ['id', 'Bahasa Indonesia'], ['th', 'ไทย'],
   ['vi', 'Tiếng Việt'], ['tr', 'Türkçe'], ['nl', 'Nederlands'], ['pl', 'Polski'], ['uk', 'Українська'],
+  ['bn', 'বাংলা'], ['ur', 'اردو'], ['sw', 'Kiswahili'], ['ta', 'தமிழ்'],
 ];
 const CODES = LANGS.map((l) => l[0]);
-const RTL = new Set(['ar']);
+const RTL = new Set(['ar', 'ur']);
 
 let dict = ja;
 let cur = 'ja';
