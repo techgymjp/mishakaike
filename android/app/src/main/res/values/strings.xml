@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <!-- ホーム画面に出るアプリ名（日本語以外の端末） -->
-    <string name="app_name">Mishaka</string>
-    <string name="title_activity_main">Mishaka: Tengu Archer</string>
+    <string name="app_name">Divine Archer</string>
+    <string name="title_activity_main">Divine Archer: Deer Pond 3D</string>
     <string name="package_name">jp.techgym.mishakaike</string>
     <string name="custom_url_scheme">jp.techgym.mishakaike</string>
     <!-- AdMob のアプリ ID -->
