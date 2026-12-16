@@ -6,6 +6,7 @@ import { Quadruped, ANIMAL_KINDS } from './animals.js';
 import { createBoat, createViewBow, makeArrow } from './boat.js';
 import { sfx, initAudio, toggleMute } from './audio.js';
 import { randomScenery, describe } from './scenery.js';
+import { music } from './music.js';
 import { clamp, smoothstep, polylineDist } from '../util.js';
 
 const V3 = THREE.Vector3;
@@ -33,10 +34,14 @@ export function createGame({ scene, camera, renderer, T, env }) {
     pause: $('gPause'), resume: $('gResume'), quit: $('gQuit'),
     result: $('gResult'), rScore: $('rScore'), rDetail: $('rDetail'), rBest: $('rBest'), rScene: $('rScene'),
     again: $('gAgain'), toTitle: $('gToTitle'), canvas: $('gCanvas'), pops: $('gPops'),
-    flashFx: $('gFlash'), joy: $('joy'), knob: $('knob'), fireBtn: $('fireBtn'), zoomBtn: $('zoomBtn'), backToGame: $('backToGame'),
+    flashFx: $('gFlash'), bgm: $('gBgm'), banner: $('gBanner'), joy: $('joy'), knob: $('knob'), fireBtn: $('fireBtn'), zoomBtn: $('zoomBtn'), backToGame: $('backToGame'),
   };
   const hctx = ui.canvas.getContext('2d');
   const canvas = renderer.domElement;
+
+  const audioOn = () => { initAudio(); music.start(); };
+  addEventListener('pointerdown', audioOn, { once: true });
+  addEventListener('keydown', audioOn, { once: true });
 
   // ------------------------------------------------------------ 状態
   let mode = 'title'; // title | play | paused | result | off
@@ -266,6 +271,14 @@ export function createGame({ scene, camera, renderer, T, env }) {
           break;
         }
         case 'hit': {
+          if (this.kind === 'horse') {
+            // 白馬は光に包まれて立ち上がり、宙へ昇りながら光の粒になって消える
+            gait = this.t < 0.9 ? 0 : 2; sp = this.t < 0.9 ? 0 : 1.2;
+            headDown = 0;
+            this.alpha = 1 - smoothstep(1.8, 3.6, this.t);
+            if (this.t > 3.7) this.state = 'gone';
+            break;
+          }
           // 跳ねて森へ去り、すっと消える (流血表現なし)
           gait = 2; sp = runV * 0.6 * Math.max(0, 1 - this.t * 0.4);
           this.moveToward(this.target[0], this.target[1], sp, dt);
@@ -281,8 +294,16 @@ export function createGame({ scene, camera, renderer, T, env }) {
       }
       this.speed = sp;
       this.q.animate(dt, sp, gait, headDown, look);
-      if (this.state === 'hit') this.q.body.rotation.x = -0.25 * Math.sin(Math.min(this.t * 4, Math.PI));
+      if (this.state === 'hit' && this.kind !== 'horse') this.q.body.rotation.x = -0.25 * Math.sin(Math.min(this.t * 4, Math.PI));
       this.place();
+      if (this.state === 'hit' && this.kind === 'horse') {
+        // 後脚で立ち上がり (棹立ち)、ゆっくり昇っていく
+        const rear = smoothstep(0, 0.6, this.t) * (1 - smoothstep(2.4, 3.4, this.t) * 0.4);
+        this.q.body.rotation.x = -0.75 * rear;
+        this.q.root.position.y += Math.pow(Math.max(0, this.t - 0.8), 1.6) * 1.6;
+        this.q.glow(1);
+        if (this.t > 0.5) emitFrom(this, dt * 220);
+      }
       this.q.setOpacity(Math.max(0.01, Math.round(this.alpha * 20) / 20));
       this.q.root.visible = this.alpha > 0.02;
       this.q.root.updateMatrixWorld(true);
@@ -380,9 +401,9 @@ export function createGame({ scene, camera, renderer, T, env }) {
     arrowsLeft -= lost;
     shake = 1;
     sfx.beamHit();
-    ui.flashFx.classList.remove('on');
+    ui.flashFx.className = '';
     void ui.flashFx.offsetWidth;
-    ui.flashFx.classList.add('on');
+    ui.flashFx.className = 'on';
     flash(lost ? `白馬の光に打たれた — 矢を ${lost} 本失った` : '白馬の光に打たれた', 'warn');
     // 舟が押し流される
     const d = _ab.set(player.pos.x - camera.position.x, 0, 0);
@@ -564,13 +585,158 @@ export function createGame({ scene, camera, renderer, T, env }) {
     sfx.hit(dist);
     popup(an.q.root.position.clone().add(new V3(0, 2, 0)),
       `${NAMES[an.kind]} ${vital ? '急所 ' : ''}+${pts}`, an.kind === 'horse' ? 'gold' : '');
-    if (an.kind === 'horse') flash(`白馬を射止めた！ ${Math.round(dist)} m`, 'gold');
+    if (an.kind === 'horse') horseFinale(an, pts, dist);
     else if (dist > 90) flash(`遠矢 ${Math.round(dist)} m`);
     // 周りの鹿は逃げる
     for (const o of animals) if (o !== an && Math.hypot(o.x - an.x, o.y - an.y) < 45) o.flee();
   }
 
   // ------------------------------------------------------------ 演出
+  // 光の粒 (加算合成のポイント。粒ごとに大きさ・色・透明度)
+  const MAXP = 1600;
+  const pGeo = new THREE.BufferGeometry();
+  const pPos = new Float32Array(MAXP * 3), pCol = new Float32Array(MAXP * 3), pA = new Float32Array(MAXP), pS = new Float32Array(MAXP);
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+  pGeo.setAttribute('aAlpha', new THREE.BufferAttribute(pA, 1));
+  pGeo.setAttribute('aSize', new THREE.BufferAttribute(pS, 1));
+  const pMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
+    uniforms: { scale: { value: 600 } },
+    vertexShader: `attribute float aAlpha; attribute float aSize; varying float vA; varying vec3 vC; uniform float scale;
+      void main(){ vA = aAlpha; vC = color; vec4 mv = modelViewMatrix * vec4(position,1.0);
+        gl_PointSize = aSize * scale / max(-mv.z, 0.1); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `varying float vA; varying vec3 vC;
+      void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d);
+        float a = smoothstep(0.5, 0.0, r); a = a * a + smoothstep(0.12, 0.0, r);
+        gl_FragColor = vec4(vC * a * vA, 1.0); }`,
+  });
+  const points = new THREE.Points(pGeo, pMat);
+  points.frustumCulled = false;
+  points.renderOrder = 6;
+  scene.add(points);
+  const parts = [];
+  for (let i = 0; i < MAXP; i++) parts.push({ life: 0, max: 1, p: new V3(), v: new V3(), c: new THREE.Color(), s: 1 });
+  let pNext = 0;
+  const PCOLS = [new THREE.Color(1, 1, 1), new THREE.Color(0.7, 1, 0.92), new THREE.Color(1, 0.86, 0.5)];
+  function emit(p, v, life, size, col) {
+    const q = parts[pNext];
+    pNext = (pNext + 1) % MAXP;
+    q.p.copy(p); q.v.copy(v); q.life = q.max = life; q.s = size; q.c.copy(col);
+  }
+  let emitAcc = 0;
+  function emitFrom(an, n) {
+    emitAcc += n;
+    while (emitAcc >= 1) {
+      emitAcc--;
+      const sp = an.spheres[Math.floor(Math.random() * an.spheres.length)];
+      const p = _ac.copy(sp.c).add(_a.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(sp.r * 2.2));
+      emit(p, _ab.set((Math.random() - 0.5) * 0.8, 1.2 + Math.random() * 2.5, (Math.random() - 0.5) * 0.8), rand(1.5, 3.2), rand(0.3, 0.7), PCOLS[Math.floor(Math.random() * 3)]);
+    }
+  }
+  // 光の柱と輪
+  const pillarGeo = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true);
+  pillarGeo.translate(0, 0.5, 0);
+  const glowTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(220,255,245,0.6)'); gr.addColorStop(1, 'rgba(160,255,230,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const fxs = [];
+  const addMat = (color, op) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  let slowT = 0;
+
+  function horseFinale(an, pts, dist) {
+    const c = an.q.root.position.clone();
+    const g = Math.max(ground(an.x, an.y), 0);
+    slowT = 1.6;
+    clearTimeout(msgTimer);
+    ui.msg.className = '';
+    shake = 0.5;
+    // 光の柱
+    const pillar = new THREE.Mesh(pillarGeo, addMat(0xbffff0, 0));
+    pillar.position.set(c.x, g - 1, c.z);
+    pillar.frustumCulled = false;
+    scene.add(pillar);
+    fxs.push({ m: pillar, t: 0, kind: 'pillar' });
+    // 閃光 (スプライト)
+    const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    fl.position.copy(c).add(new V3(0, 1.5, 0));
+    scene.add(fl);
+    fxs.push({ m: fl, t: 0, kind: 'flare' });
+    // 衝撃の輪 (地面・水面を走る)
+    for (let k = 0; k < 3; k++) {
+      const ring = new THREE.Mesh(rippleGeo, addMat(k === 1 ? 0xffe6a0 : 0xc8fff0, 0.9));
+      ring.position.set(c.x, g + 0.15, c.z);
+      scene.add(ring);
+      fxs.push({ m: ring, t: -k * 0.25, kind: 'ring' });
+    }
+    // 光の粒の爆発
+    for (let i = 0; i < 420; i++) {
+      const dir = _ab.set(Math.random() - 0.5, Math.random() * 0.9 + 0.1, Math.random() - 0.5).normalize();
+      emit(_ac.copy(c).add(_a.set(0, 1.4, 0)), dir.multiplyScalar(rand(2, 11)), rand(1.6, 3.6), rand(0.35, 1.0), PCOLS[i % 3]);
+    }
+    addRipple(c.x, c.z, 4);
+    // 画面: 金色の閃光と大きな見出し
+    ui.flashFx.className = 'gold';
+    void ui.flashFx.offsetWidth;
+    ui.flashFx.className = 'gold on';
+    ui.banner.innerHTML = `<div class="b1">白馬を射止めた</div><div class="b2">+${pts.toLocaleString()}</div><div class="b3">${Math.round(dist)} m</div>`;
+    ui.banner.className = '';
+    void ui.banner.offsetWidth;
+    ui.banner.className = 'on';
+    sfx.fanfare();
+    music.triumph();
+  }
+
+  function updateFx(dt) {
+    // 粒
+    let n = 0;
+    for (const q of parts) {
+      if (q.life <= 0) continue;
+      q.life -= dt;
+      q.v.y -= 1.2 * dt;
+      q.v.multiplyScalar(1 - dt * 0.9);
+      q.v.y += 1.6 * dt; // ふわりと昇る
+      q.p.addScaledVector(q.v, dt);
+      const k = Math.max(0, q.life / q.max);
+      pPos[n * 3] = q.p.x; pPos[n * 3 + 1] = q.p.y; pPos[n * 3 + 2] = q.p.z;
+      pCol[n * 3] = q.c.r; pCol[n * 3 + 1] = q.c.g; pCol[n * 3 + 2] = q.c.b;
+      pA[n] = Math.min(1, k * 2.5) * (0.75 + 0.25 * Math.sin(clock * 20 + n));
+      pS[n] = q.s * (0.6 + 0.4 * k);
+      n++;
+    }
+    pGeo.setDrawRange(0, n);
+    for (const k of ['position', 'color', 'aAlpha', 'aSize']) pGeo.attributes[k].needsUpdate = true;
+    pMat.uniforms.scale.value = innerHeight * 0.5 / Math.tan((camera.fov * DEG) / 2);
+    // 柱・閃光・輪
+    for (let i = fxs.length - 1; i >= 0; i--) {
+      const f = fxs[i];
+      f.t += dt;
+      let done = false;
+      if (f.kind === 'pillar') {
+        const r = 0.6 + smoothstep(0, 0.5, f.t) * 2.2 - smoothstep(1.2, 3.5, f.t) * 1.8;
+        f.m.scale.set(r, 140 * smoothstep(0, 0.35, f.t), r);
+        f.m.material.opacity = 0.55 * smoothstep(0, 0.15, f.t) * (1 - smoothstep(1.5, 3.8, f.t));
+        done = f.t > 3.8;
+      } else if (f.kind === 'flare') {
+        const k = smoothstep(0, 0.08, f.t) * (1 - smoothstep(0.15, 1.4, f.t));
+        f.m.scale.setScalar(6 + f.t * 30);
+        f.m.material.opacity = k;
+        done = f.t > 1.4;
+      } else if (f.kind === 'ring') {
+        if (f.t > 0) {
+          f.m.scale.setScalar(1 + f.t * 28);
+          f.m.material.opacity = 0.9 * (1 - smoothstep(0, 1.6, f.t));
+        } else f.m.material.opacity = 0;
+        done = f.t > 1.6;
+      }
+      if (done) { scene.remove(f.m); f.m.material.dispose(); fxs.splice(i, 1); }
+    }
+  }
+
   let msgTimer = 0;
   function flash(text, cls = '') {
     ui.msg.textContent = text;
@@ -604,6 +770,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     ui.scene.textContent = d.line;
     ui.sceneWind.textContent = d.wind;
     ui.poem.textContent = d.poem;
+    music.setScenery(sc);
     await env.setScenery(sc);
   }
 
@@ -621,7 +788,10 @@ export function createGame({ scene, camera, renderer, T, env }) {
     for (const A of flying) scene.remove(A.obj);
     for (const s of stuck) scene.remove(s.obj);
     flying.length = stuck.length = 0;
-    shake = 0;
+    shake = 0; slowT = 0;
+    for (const q of parts) q.life = 0;
+    for (const f of fxs) scene.remove(f.m);
+    fxs.length = 0;
     for (const p of pops) p.el.remove();
     pops.length = 0;
   }
@@ -654,6 +824,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     document.body.classList.toggle('playing', m === 'play');
     boat.visible = m !== 'off';
     env.setControls(m === 'off');
+    music.setScene(m === 'result' ? 'result' : m === 'play' || m === 'paused' ? 'play' : 'title');
     if (m === 'title') { show('title'); ui.best.textContent = best ? `ベスト ${best.toLocaleString()} 点` : ''; }
     else if (m === 'play') show('hud');
     else if (m === 'paused') show('pause');
@@ -663,7 +834,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
   }
 
   async function startRound(newScenery = false) {
-    initAudio();
+    audioOn();
     if (newScenery) await applyScenery(randomScenery(Math.random, scenery));
     resetRound();
     setMode('play');
@@ -703,7 +874,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
   let dragging = false, dragMoved = 0;
   canvas.addEventListener('mousedown', (e) => {
     if (mode !== 'play') return;
-    initAudio();
+    audioOn();
     if (e.button === 2) { player.zoomHeld = true; return; }
     if (document.pointerLockElement === canvas) { if (e.button === 0) fire(); return; }
     dragging = true; dragMoved = 0;
@@ -731,12 +902,13 @@ export function createGame({ scene, camera, renderer, T, env }) {
     if (mode === 'off') return;
     keys[e.code] = true;
     if (mode === 'play') {
-      if (e.code === 'Space') { e.preventDefault(); initAudio(); fire(); }
+      if (e.code === 'Space') { e.preventDefault(); audioOn(); fire(); }
       if (e.code === 'KeyZ' || e.code === 'KeyE') player.zoomHeld = true;
       if (e.code.startsWith('Arrow')) e.preventDefault();
       if (e.code === 'KeyP') { setMode('paused'); if (document.pointerLockElement) document.exitPointerLock(); }
     }
     if (e.code === 'KeyM') flash(toggleMute() ? '消音' : '音あり');
+    if (e.code === 'KeyB') { const o = music.toggle(); flash(o ? 'BGM 入' : 'BGM 切'); updateBgmBtn(); }
   });
   addEventListener('keyup', (e) => {
     keys[e.code] = false;
@@ -749,7 +921,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
   let lookId = null, lookX = 0, lookY = 0;
   canvas.addEventListener('touchstart', (e) => {
     if (mode !== 'play') return;
-    initAudio();
+    audioOn();
     for (const t of e.changedTouches) {
       if (t.clientX < innerWidth * 0.45 && joy.id === null) {
         joy.id = t.identifier; joy.ox = t.clientX; joy.oy = t.clientY;
@@ -783,7 +955,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
   };
   canvas.addEventListener('touchend', endTouch);
   canvas.addEventListener('touchcancel', endTouch);
-  ui.fireBtn.addEventListener('touchstart', (e) => { e.preventDefault(); initAudio(); fire(); }, { passive: false });
+  ui.fireBtn.addEventListener('touchstart', (e) => { e.preventDefault(); audioOn(); fire(); }, { passive: false });
   ui.fireBtn.addEventListener('click', () => fire());
   ui.zoomBtn.addEventListener('touchstart', (e) => { e.preventDefault(); player.zoomHeld = !player.zoomHeld; ui.zoomBtn.classList.toggle('on', player.zoomHeld); }, { passive: false });
 
@@ -791,6 +963,10 @@ export function createGame({ scene, camera, renderer, T, env }) {
   addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
 
   // ボタン
+  const updateBgmBtn = () => { ui.bgm.textContent = music.on ? '♪ BGM 入' : '♪ BGM 切'; };
+  updateBgmBtn();
+  ui.bgm.onclick = () => { audioOn(); music.toggle(); updateBgmBtn(); };
+  ui.root.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') { audioOn(); sfx.click(); } });
   ui.start.onclick = () => startRound(false);
   ui.reroll.onclick = async () => {
     ui.reroll.disabled = true;
@@ -908,6 +1084,11 @@ export function createGame({ scene, camera, renderer, T, env }) {
   }
 
   function update(dt) {
+    // 白馬を射止めた瞬間はスローモーション
+    if (slowT > 0) {
+      slowT -= dt;
+      dt *= 0.3 + 0.7 * smoothstep(0.4, 0, slowT);
+    }
     clock += dt;
     if (mode === 'off') return;
     // 景色はゆっくり移ろう (日が動き、風が息をする)
@@ -960,6 +1141,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
       a.dispose(); animals.splice(i, 1);
     }
     updateArrows(dt);
+    updateFx(dt);
     updatePops(dt);
     placeCamera(dt, sp);
     // 弓: 矢を番えて引く
@@ -970,7 +1152,9 @@ export function createGame({ scene, camera, renderer, T, env }) {
       drawAmt = arrowOn ? smoothstep(0.35, 0.95, k) : 0;
       viewBow.set(drawAmt, arrowOn && drawAmt > 0.12, dt);
       viewBow.root.position.set(0, Math.sin(clock * 1.6) * 0.004, 0);
-      sfx.ambient(scenery.wind * gust);
+      sfx.ambient(scenery.wind * gust, scenery.season, scenery.hour, player.vel.length());
+      const horseLive = animals.some((a) => a.kind === 'horse' && (a.state === 'graze' || a.state === 'enter' || a.state === 'alert'));
+      music.setScene(horseLive ? 'horse' : 'play');
       rangeFind();
     }
     vmCam.fov = 60;

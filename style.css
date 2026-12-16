@@ -121,3 +121,20 @@ body.playing #c { cursor: crosshair; }
 #gFlash.on { animation: beamflash 1.1s ease-out; }
 @keyframes beamflash { 0% { opacity: 0.95; } 100% { opacity: 0; } }
 #gMsg.warn { color: #9ff5e0; font-size: 22px; }
+#gFlash.gold { background: radial-gradient(circle at 50% 45%, rgba(255,255,255,1), rgba(255,236,170,0.85) 45%, rgba(255,210,120,0.5)); }
+#gFlash.gold.on { animation: goldflash 1.8s ease-out; }
+@keyframes goldflash { 0% { opacity: 1; } 15% { opacity: 0.85; } 100% { opacity: 0; } }
+#gBanner { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); pointer-events: none; z-index: 5;
+  text-align: center; opacity: 0; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; color: #fff6dc;
+  text-shadow: 0 0 18px rgba(255,214,120,0.95), 0 0 42px rgba(160,255,230,0.7), 0 2px 4px rgba(0,0,0,0.5); white-space: nowrap; }
+#gBanner.on { animation: banner 3.4s ease-out forwards; }
+#gBanner .b1 { font-size: 46px; letter-spacing: 0.35em; padding-left: 0.35em; }
+#gBanner .b2 { font-size: 64px; font-weight: 700; color: #ffd76e; font-family: system-ui, sans-serif; margin-top: 4px; }
+#gBanner .b3 { font-size: 16px; letter-spacing: 0.3em; opacity: 0.85; font-family: system-ui, sans-serif; }
+@keyframes banner {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); letter-spacing: 0.8em; filter: blur(8px); }
+  12% { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: blur(0); }
+  75% { opacity: 1; transform: translate(-50%, -54%) scale(1.02); }
+  100% { opacity: 0; transform: translate(-50%, -62%) scale(1.05); }
+}
+@media (max-width: 640px) { #gBanner .b1 { font-size: 30px; } #gBanner .b2 { font-size: 44px; } }
