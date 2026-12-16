@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>御射鹿池 3D — Mishaka-ike</title>
+  <meta name="description" content="長野県茅野市・奥蓼科の御射鹿池を実際の標高データから3Dで再現したWebビューア" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div id="loading">
+    <div class="title">御射鹿池</div>
+    <div class="sub">MISHAKA-IKE · 奥蓼科</div>
+    <div id="progress">地形データを読み込み中…</div>
+  </div>
+
+  <header id="hud">
+    <h1>御射鹿池 <span>Mishaka-ike</span></h1>
+    <p class="loc">長野県茅野市豊平 奥蓼科 · 標高 <b id="elev">1,525</b> m</p>
+  </header>
+
+  <aside id="panel">
+    <div class="row">
+      <label>季節</label>
+      <div class="seg" id="season">
+        <button data-v="spring">新緑</button>
+        <button data-v="autumn">紅葉</button>
+        <button data-v="lateAutumn" class="on">晩秋</button>
+        <button data-v="winter">冬</button>
+      </div>
+    </div>
+    <div class="row">
+      <label>時刻 <b id="timeLabel">14:30</b></label>
+      <input type="range" id="time" min="6" max="17.5" step="0.05" value="14.5" />
+    </div>
+    <div class="row">
+      <label>風 (さざ波)</label>
+      <input type="range" id="wind" min="0" max="1" step="0.01" value="0.18" />
+    </div>
+    <div class="row">
+      <label>霧</label>
+      <input type="range" id="fog" min="0" max="1" step="0.01" value="0.12" />
+    </div>
+    <div class="row">
+      <label>視点</label>
+      <div class="views">
+        <button data-view="shore">湖畔</button>
+        <button data-view="dam">堤体から</button>
+        <button data-view="east">東岸から</button>
+        <button data-view="bird">鳥瞰</button>
+        <button data-view="wide">広域</button>
+      </div>
+    </div>
+    <div class="row">
+      <button id="walk" class="wide">🚶 歩いて散策 (WASD)</button>
+    </div>
+    <details>
+      <summary>情報</summary>
+      <p id="info"></p>
+      <p class="credit">標高: AWS Terrain Tiles (Mapzen) / 描画: three.js<br />池の湖岸線・水深・堤体・道路は資料をもとにした推定です。</p>
+    </details>
+  </aside>
+
+  <div id="help">ドラッグ: 回転 · 右ドラッグ: 移動 · ホイール: ズーム</div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
