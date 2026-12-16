@@ -241,3 +241,5 @@ html[lang="ur"] #game, html[lang="ur"] #game * { font-family: "Noto Naskh Arabic
 #game .playLink:hover { background: #222; }
 body.native #game .playRow { display: none; }
 @media (max-height: 600px) { #game .playRow { margin-top: 6px; } #game .playLink { padding: 4px 12px; font-size: 11px; } }
+/* 横画面: 視点ボタンはレーダーの上 (縦画面用の位置だと「遠」ボタンに重なる) */
+@media (orientation: landscape) { body.touch #viewBtn { top: 14px; } }

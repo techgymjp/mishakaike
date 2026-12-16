@@ -6,6 +6,7 @@ import { createViewBow } from './boat.js';
 
 const V3 = THREE.Vector3;
 const UP = new V3(0, 1, 0);
+const MOBILE = matchMedia('(pointer: coarse)').matches || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const SPH = new THREE.SphereGeometry(1, 20, 14);
 
 // ---------------------------------------------------------------- 形を作る道具
@@ -159,7 +160,12 @@ function materials() {
   weaveTex.colorSpace = THREE.NoColorSpace;
   weaveTex.wrapS = weaveTex.wrapT = THREE.RepeatWrapping;
   weaveTex.repeat.set(5, 5);
-  const std = (o) => new THREE.MeshStandardMaterial(o);
+  // スマホでは舟や鹿と同じ Lambert にする (一部の端末で Standard の一部が描かれないため。軽くもなる)
+  const std = (o) => {
+    if (!MOBILE) return new THREE.MeshStandardMaterial(o);
+    const { roughness, metalness, ...rest } = o;
+    return new THREE.MeshLambertMaterial(rest);
+  };
   const cloth = (color, extra = {}) => std({ color, roughness: 0.9, bumpMap: weaveTex, bumpScale: 0.5, ...extra });
   M = {
     robe: cloth(0xa8241e), // 緋の鈴懸
