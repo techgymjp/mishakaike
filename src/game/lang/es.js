@@ -24,7 +24,7 @@ export default {
   'help.legend': 'Cuenta la leyenda que en el estanque Mishaka un dios abatió a un ciervo. Eres un tengu que flota en una pequeña barca y dispara a los ciervos que bajan de la montaña y del camino. Tienes 3 minutos y flechas ilimitadas. Cada pieza abatida hace bajar pronto al siguiente ciervo: cuanto más rápido dispares, más puntos sumarás.',
   'help.preyH': 'Presas',
   'help.deer': '<b>Ciervos y ciervas</b>: bajan por las laderas y la carretera, pastan junto a la orilla y vuelven al monte o al camino. Si la barca se acerca o una flecha cae cerca, huyen al galope.',
-  'help.horse': '<b class="gold">El caballo blanco</b>: aparece en la orilla una sola vez. Abatirlo es un gran honor, pero acumula luz y dispara contra tu barca. Cuando veas el haz de luz, mueve la barca para esquivarlo. Si te alcanza, el tengu cae al estanque y termina la partida.',
+  'help.horse': '<b class="gold">El caballo blanco</b>: aparece a veces en la orilla; si abates uno, pronto aparece otro. Abatirlo es un gran honor, pero acumula luz y dispara contra tu barca. Cuando veas el haz de luz, mueve la barca para esquivarlo. Si te alcanza, el tengu cae al estanque y termina la partida.',
   'help.head': 'Los disparos a la cabeza valen ×1,5. Cuanto más lejos, más puntos.',
   'help.aimH': 'Apuntar',
   'help.aim1': 'Coloca la presa dentro del ○ y dispara: la flecha llegará a esa distancia. El tengu compensa solo la caída de la flecha y el viento.',

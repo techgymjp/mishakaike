@@ -24,7 +24,7 @@ export default {
   'help.legend': 'Der Legende nach erlegte einst ein Gott am Mishaka-Teich einen Hirsch. Du bist ein Tengu in einem kleinen Boot auf dem Teich und schießt auf Hirsche, die vom Berg und von der Straße herabkommen. Du hast 3 Minuten und unbegrenzt Pfeile. Nach jedem Treffer kommt rasch der nächste Hirsch – je schneller du schießt, desto mehr Punkte.',
   'help.preyH': 'Wild',
   'help.deer': '<b>Hirsche und Hirschkühe</b>: Sie kommen die Hänge und die Straße herab, äsen am Ufer und ziehen dann wieder in die Berge oder zur Straße. Kommt das Boot zu nah oder schlägt ein Pfeil in der Nähe ein, flüchten sie.',
-  'help.horse': '<b class="gold">Das weiße Pferd</b>: Es erscheint nur ein einziges Mal am Ufer. Es zu erlegen ist eine große Ehre – doch es sammelt Licht und feuert auf dein Boot. Siehst du den Lichtstrahl, bewege das Boot, um auszuweichen. Trifft er dich, stürzt der Tengu in den Teich und das Spiel ist vorbei.',
+  'help.horse': '<b class="gold">Das weiße Pferd</b>: Es erscheint ab und zu am Ufer – erlegst du eines, taucht bald das nächste auf. Es zu erlegen ist eine große Ehre – doch es sammelt Licht und feuert auf dein Boot. Siehst du den Lichtstrahl, bewege das Boot, um auszuweichen. Trifft er dich, stürzt der Tengu in den Teich und das Spiel ist vorbei.',
   'help.head': 'Kopftreffer zählen ×1,5. Je weiter der Schuss, desto mehr Punkte.',
   'help.aimH': 'Zielen',
   'help.aim1': 'Bring das Wild in den ○ und schieße – der Pfeil fliegt bis zu dieser Entfernung. Pfeilabfall und Windabdrift gleicht der Tengu von selbst aus.',

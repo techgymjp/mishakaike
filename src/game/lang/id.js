@@ -23,7 +23,7 @@ export default {
   'help.legend': 'Konon di Kolam Mishaka seorang dewa pernah memanah seekor rusa. Kamu adalah tengu yang mengapung di kolam dengan perahu kecil, memanah rusa yang turun dari gunung dan jalan. Waktumu 3 menit dan anak panahmu tak terbatas. Setiap buruan yang jatuh membuat rusa berikutnya cepat turun — makin cepat kamu memanah, makin besar skormu.',
   'help.preyH': 'Buruan',
   'help.deer': '<b>Rusa jantan dan betina</b>: turun dari lereng dan jalan, merumput di tepi air, lalu kembali ke bukit atau jalan. Jika perahu mendekat atau panah jatuh di dekatnya, mereka lari.',
-  'help.horse': '<b class="gold">Kuda putih</b>: muncul di tepi kolam hanya sekali. Menjatuhkannya adalah kehormatan besar — tetapi ia mengumpulkan cahaya dan menembakkannya ke perahumu. Saat melihat berkas cahaya, gerakkan perahu untuk menghindar. Jika kena, tengu terjungkal ke kolam dan permainan berakhir.',
+  'help.horse': '<b class="gold">Kuda putih</b>: sesekali muncul di tepi kolam — jatuhkan satu, dan yang lain segera menyusul. Menjatuhkannya adalah kehormatan besar — tetapi ia mengumpulkan cahaya dan menembakkannya ke perahumu. Saat melihat berkas cahaya, gerakkan perahu untuk menghindar. Jika kena, tengu terjungkal ke kolam dan permainan berakhir.',
   'help.head': 'Tembakan kepala ×1,5. Makin jauh, makin besar skornya.',
   'help.aimH': 'Membidik',
   'help.aim1': 'Tempatkan buruan di dalam ○ lalu lepaskan — panah mencapai jarak itu. Tengu otomatis memperhitungkan jatuhnya panah dan hanyutan angin.',

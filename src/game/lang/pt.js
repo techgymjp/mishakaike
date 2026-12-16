@@ -23,7 +23,7 @@ export default {
   'help.legend': 'Dizem que na Lagoa Mishaka um deus certa vez flechou um cervo. Você é um tengu num pequeno barco sobre a lagoa, flechando os cervos que descem da montanha e da estrada. Você tem 3 minutos e flechas ilimitadas. Cada abate faz o próximo cervo descer logo — quanto mais rápido você atira, mais pontos faz.',
   'help.preyH': 'Presas',
   'help.deer': '<b>Cervos e corças</b>: descem as encostas e a estrada, pastam à beira da água e depois voltam para os morros ou a estrada. Se o barco se aproxima ou uma flecha cai perto, eles disparam em fuga.',
-  'help.horse': '<b class="gold">O cavalo branco</b>: aparece na margem só uma vez. Abatê-lo é uma grande honra — mas ele acumula luz e a dispara contra o seu barco. Ao ver o feixe de luz, mova o barco para desviar. Se acertar, o tengu cai na lagoa e o jogo acaba.',
+  'help.horse': '<b class="gold">O cavalo branco</b>: aparece às vezes na margem — abata um e logo surge outro. Abatê-lo é uma grande honra — mas ele acumula luz e a dispara contra o seu barco. Ao ver o feixe de luz, mova o barco para desviar. Se acertar, o tengu cai na lagoa e o jogo acaba.',
   'help.head': 'Tiro na cabeça vale ×1,5. Tiros mais longos valem mais.',
   'help.aimH': 'Mirar',
   'help.aim1': 'Coloque a presa dentro do ○ e atire — a flecha alcança essa distância. O tengu compensa sozinho a queda da flecha e o vento.',

@@ -23,7 +23,7 @@ export default {
   'help.legend': 'Si narra che presso lo stagno di Mishaka un dio abbia un tempo colpito un cervo. Sei un tengu che galleggia sullo stagno in una piccola barca e colpisci con l’arco i cervi che scendono dal monte e dalla strada. Hai 3 minuti e frecce infinite. Ogni preda abbattuta fa scendere presto il cervo successivo: più tiri in fretta, più punti fai.',
   'help.preyH': 'Prede',
   'help.deer': '<b>Cervi e cerve</b>: scendono dai pendii e dalla strada, brucano lungo la riva, poi tornano verso i colli o la strada. Se la barca si avvicina o una freccia cade vicino, fuggono via.',
-  'help.horse': '<b class="gold">Il cavallo bianco</b>: compare sulla riva una sola volta. Abbatterlo è un grande onore — ma raccoglie la luce e la scaglia contro la tua barca. Quando vedi il raggio di luce, sposta la barca per schivarlo. Se ti colpisce, il tengu cade nello stagno e la partita finisce.',
+  'help.horse': '<b class="gold">Il cavallo bianco</b>: compare di tanto in tanto sulla riva: abbattine uno e presto ne arriva un altro. Abbatterlo è un grande onore — ma raccoglie la luce e la scaglia contro la tua barca. Quando vedi il raggio di luce, sposta la barca per schivarlo. Se ti colpisce, il tengu cade nello stagno e la partita finisce.',
   'help.head': 'Colpi alla testa ×1,5. Più lontano tiri, più punti fai.',
   'help.aimH': 'Mirare',
   'help.aim1': 'Inquadra la preda nel ○ e scocca: la freccia arriva a quella distanza. Il tengu tiene conto da solo della caduta della freccia e del vento.',

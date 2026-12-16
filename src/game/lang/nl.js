@@ -23,7 +23,7 @@ export default {
   'help.legend': 'Men zegt dat de Mishaka-vijver de plek is waar een god ooit een hert schoot. Jij bent een tengu die in een bootje op de vijver drijft en herten beschiet die van de berg en de weg afkomen. Je hebt 3 minuten en onbeperkt pijlen. Na elke treffer komt het volgende hert snel, dus hoe sneller je schiet, hoe hoger je score.',
   'help.preyH': 'Prooi',
   'help.deer': '<b>Bokken en hinden</b>: ze dalen af langs de hellingen en de weg, grazen aan de waterkant en trekken dan weer naar de heuvels of de weg. Komt de boot te dichtbij of landt er een pijl in de buurt, dan slaan ze op de vlucht.',
-  'help.horse': '<b class="gold">Het witte paard</b>: verschijnt maar één keer aan de oever. Het neerleggen is een grote eer — maar het verzamelt licht en schiet op je boot. Zie je de lichtstraal, verplaats dan de boot om te ontwijken. Word je geraakt, dan tuimelt de tengu in de vijver en is het spel voorbij.',
+  'help.horse': '<b class="gold">Het witte paard</b>: verschijnt af en toe aan de oever — leg er een neer en er komt al snel een volgende. Het neerleggen is een grote eer — maar het verzamelt licht en schiet op je boot. Zie je de lichtstraal, verplaats dan de boot om te ontwijken. Word je geraakt, dan tuimelt de tengu in de vijver en is het spel voorbij.',
   'help.head': 'Kopschoten tellen ×1,5. Verdere schoten leveren meer op.',
   'help.aimH': 'Richten',
   'help.aim1': 'Breng de prooi in de ○ en schiet — de pijl reikt tot die afstand. De tengu houdt vanzelf rekening met pijlval en windafwijking.',

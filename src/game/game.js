@@ -1758,9 +1758,10 @@ export function createGame({ scene, camera, renderer, T, env }) {
     for (let i = animals.length - 1; i >= 0; i--) {
       const a = animals[i];
       if (a.state !== 'gone') continue;
-      // 白馬が去ったら、時間が残っていればまた現れることも
-      if (a.kind === 'horse' && !a.wasHit && mode === 'play' && elapsed < ROUND_T - 45 && Math.random() < 0.6) {
-        horseAt = elapsed + rand(12, 25); horseDone = false;
+      // 白馬を射止めたら、時間が残っていれば次の白馬が現れる。射止めずに去ったときも、また現れることがある
+      if (a.kind === 'horse' && mode === 'play') {
+        if (a.wasHit && elapsed < ROUND_T - 25) { horseAt = elapsed + rand(8, 15); horseDone = false; }
+        else if (!a.wasHit && elapsed < ROUND_T - 45 && Math.random() < 0.6) { horseAt = elapsed + rand(12, 25); horseDone = false; }
       }
       a.dispose(); animals.splice(i, 1);
     }

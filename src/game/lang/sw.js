@@ -23,7 +23,7 @@ export default {
   'help.legend': 'Inasemekana Bwawa la Mishaka ndipo mungu mmoja alipompiga kulungu kwa mshale zamani. Wewe ni tengu unayeelea bwawani ndani ya mtumbwi mdogo, ukiwapiga kulungu wanaoshuka kutoka mlimani na barabarani. Una dakika 3 na mishale isiyoisha. Kila unapomwangusha mmoja, kulungu anayefuata hushuka haraka, kwa hiyo ukipiga kwa kasi zaidi, unapata alama nyingi zaidi.',
   'help.preyH': 'Mawindo',
   'help.deer': '<b>Kulungu dume na kulungu jike</b>: hushuka kwenye miteremko na barabarani, hula majani kando ya maji, kisha huondoka kurudi milimani au barabarani. Mtumbwi ukikaribia au mshale ukianguka karibu nao, hukimbia.',
-  'help.horse': '<b class="gold">Farasi mweupe</b>: hutokea ufukweni mara moja tu. Kumwangusha ni heshima kubwa — lakini hukusanya mwanga na kuufyatua kuelekea mtumbwi wako. Ukiona mwale wa mwanga, sogeza mtumbwi ili kuukwepa. Ukikupiga, tengu huanguka bwawani na mchezo unaisha.',
+  'help.horse': '<b class="gold">Farasi mweupe</b>: hutokea ufukweni mara kwa mara — ukimwangusha mmoja, mwingine hutokea punde. Kumwangusha ni heshima kubwa — lakini hukusanya mwanga na kuufyatua kuelekea mtumbwi wako. Ukiona mwale wa mwanga, sogeza mtumbwi ili kuukwepa. Ukikupiga, tengu huanguka bwawani na mchezo unaisha.',
   'help.head': 'Kupiga kichwani kunatoa alama ×1.5. Mapigo ya mbali zaidi hupata alama zaidi.',
   'help.aimH': 'Kulenga',
   'help.aim1': 'Weka windo ndani ya ○ kisha piga — mshale utafika umbali huo. Tengu hukadiria mwenyewe kushuka kwa mshale na kupeperushwa kwake na upepo.',

@@ -23,7 +23,7 @@ export default {
   'help.legend': 'Mówi się, że staw Mishaka to miejsce, gdzie niegdyś bóg ustrzelił jelenia. Jesteś tengu dryfującym po stawie w małej łodzi i strzelasz do jeleni schodzących z gór i drogi. Masz 3 minuty i nieskończenie wiele strzał. Po każdym trafieniu szybko schodzi kolejny jeleń, więc im szybciej strzelasz, tym więcej punktów zdobywasz.',
   'help.preyH': 'Zwierzyna',
   'help.deer': '<b>Byki i łanie</b>: schodzą zboczami i drogą, pasą się nad brzegiem wody, a potem odchodzą w góry lub na drogę. Gdy łódź podpłynie blisko albo strzała spadnie w pobliżu, uciekają w popłochu.',
-  'help.horse': '<b class="gold">Biały koń</b>: pojawia się na brzegu tylko raz. Powalenie go to wielki zaszczyt — ale gromadzi światło i strzela w twoją łódź. Gdy zobaczysz promień światła, przesuń łódź, by go uniknąć. Jeśli trafi, tengu wpada do stawu i gra się kończy.',
+  'help.horse': '<b class="gold">Biały koń</b>: pojawia się czasem na brzegu — powal jednego, a wkrótce przyjdzie następny. Powalenie go to wielki zaszczyt — ale gromadzi światło i strzela w twoją łódź. Gdy zobaczysz promień światła, przesuń łódź, by go uniknąć. Jeśli trafi, tengu wpada do stawu i gra się kończy.',
   'help.head': 'Strzał w głowę ×1,5. Dalsze strzały dają więcej punktów.',
   'help.aimH': 'Celowanie',
   'help.aim1': 'Umieść zwierzynę w ○ i strzelaj — strzała doleci na tę odległość. Tengu sam uwzględnia opad strzały i znoszenie przez wiatr.',

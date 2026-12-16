@@ -23,7 +23,7 @@ export default {
   'help.legend': 'Tương truyền hồ Mishaka là nơi một vị thần từng bắn hạ con hươu. Bạn là một tengu thả thuyền nhỏ trên hồ, bắn những con hươu từ núi và con đường đi xuống. Bạn có 3 phút và tên không giới hạn. Hạ được một con, con tiếp theo sẽ xuống ngay — bắn càng nhanh, điểm càng cao.',
   'help.preyH': 'Con mồi',
   'help.deer': '<b>Hươu đực và hươu cái</b>: xuống theo sườn núi và con đường, gặm cỏ ven nước rồi trở về núi hoặc con đường. Nếu thuyền đến gần hay mũi tên rơi gần, chúng sẽ hoảng sợ bỏ chạy.',
-  'help.horse': '<b class="gold">Bạch mã</b>: chỉ xuất hiện trên bờ một lần. Hạ được nó là vinh dự lớn — nhưng nó tụ ánh sáng và bắn vào thuyền bạn. Khi thấy tia sáng, hãy chèo thuyền né đi. Nếu trúng, tengu sẽ ngã xuống hồ và trò chơi kết thúc.',
+  'help.horse': '<b class="gold">Bạch mã</b>: thỉnh thoảng xuất hiện trên bờ — hạ được một con thì chẳng bao lâu con khác lại tới. Hạ được nó là vinh dự lớn — nhưng nó tụ ánh sáng và bắn vào thuyền bạn. Khi thấy tia sáng, hãy chèo thuyền né đi. Nếu trúng, tengu sẽ ngã xuống hồ và trò chơi kết thúc.',
   'help.head': 'Trúng đầu được ×1.5. Bắn càng xa, điểm càng cao.',
   'help.aimH': 'Ngắm bắn',
   'help.aim1': 'Đặt con mồi trong ○ rồi bắn — mũi tên sẽ bay đến đúng khoảng cách đó. Tengu tự tính độ rơi của tên và độ dạt của gió.',

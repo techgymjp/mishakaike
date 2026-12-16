@@ -23,7 +23,7 @@ export default {
   'help.legend': 'Söylenceye göre Mishaka Gölü, bir tanrının bir zamanlar geyik avladığı yerdir. Sen gölde küçük bir kayıkla süzülen bir tengusun; dağdan ve yoldan inen geyikleri okla vurursun. 3 dakikan ve sınırsız okun var. Her av, bir sonraki geyiği hemen getirir; ne kadar hızlı atarsan o kadar çok puan alırsın.',
   'help.preyH': 'Av',
   'help.deer': '<b>Erkek ve dişi geyikler</b>: yamaçlardan ve yoldan iner, su kıyısında otlar, sonra tepelere ya da yola dönerler. Kayık yaklaşırsa ya da yakınlarına ok düşerse ürküp kaçarlar.',
-  'help.horse': '<b class="gold">Beyaz at</b>: kıyıda yalnızca bir kez belirir. Onu düşürmek büyük bir şereftir — ama ışık toplayıp kayığına ateş eder. Işık huzmesini görünce kayığı kaçır. İsabet ederse tengu göle yuvarlanır ve oyun biter.',
+  'help.horse': '<b class="gold">Beyaz at</b>: zaman zaman kıyıda belirir — birini düşürünce kısa süre sonra bir başkası gelir. Onu düşürmek büyük bir şereftir — ama ışık toplayıp kayığına ateş eder. Işık huzmesini görünce kayığı kaçır. İsabet ederse tengu göle yuvarlanır ve oyun biter.',
   'help.head': 'Kafa vuruşu ×1.5 puan. Uzak atışlar daha çok puan getirir.',
   'help.aimH': 'Nişan Alma',
   'help.aim1': 'Avı ○ içine al ve at — ok o mesafeye ulaşır. Tengu okun düşüşünü ve rüzgâr sapmasını kendiliğinden hesaba katar.',

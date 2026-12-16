@@ -24,7 +24,7 @@ export default {
   'help.legend': 'On raconte qu’un dieu abattit jadis un cerf à l’étang Mishaka. Vous êtes un tengu sur une petite barque, tirant sur les cerfs qui descendent de la montagne et de la route. Vous avez 3 minutes et des flèches à volonté. Chaque prise fait vite descendre le cerf suivant : plus vous tirez vite, plus vous marquez.',
   'help.preyH': 'Gibier',
   'help.deer': '<b>Cerfs et biches</b> : ils descendent les pentes et la route, broutent au bord de l’eau, puis repartent vers les collines ou la route. Si la barque approche ou si une flèche tombe près d’eux, ils détalent.',
-  'help.horse': '<b class="gold">Le cheval blanc</b> : il n’apparaît qu’une fois sur la rive. L’abattre est un grand honneur — mais il concentre la lumière et tire sur votre barque. Quand vous voyez le rayon, déplacez la barque pour l’esquiver. S’il vous touche, le tengu bascule dans l’étang et la partie s’achève.',
+  'help.horse': '<b class="gold">Le cheval blanc</b> : il apparaît parfois sur la rive — abattez-en un, et un autre surgit bientôt. L’abattre est un grand honneur — mais il concentre la lumière et tire sur votre barque. Quand vous voyez le rayon, déplacez la barque pour l’esquiver. S’il vous touche, le tengu bascule dans l’étang et la partie s’achève.',
   'help.head': 'Tir à la tête : ×1,5. Plus le tir est long, plus il rapporte.',
   'help.aimH': 'Viser',
   'help.aim1': 'Placez le gibier dans le ○ et tirez : la flèche portera jusqu’à cette distance. Le tengu compense de lui-même la chute de la flèche et le vent.',

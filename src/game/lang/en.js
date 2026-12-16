@@ -23,7 +23,7 @@ export default {
   'help.legend': 'Mishaka Pond is said to be where a god once shot a deer. You are a tengu floating on the pond in a small boat, shooting deer that come down from the mountain and the road. You have 3 minutes and unlimited arrows. Each kill brings the next deer down quickly, so the faster you shoot, the more you score.',
   'help.preyH': 'Prey',
   'help.deer': '<b>Stags and does</b>: they come down the slopes and the road, graze along the water’s edge, then leave for the hills or the road. If the boat comes close or an arrow lands nearby, they bolt.',
-  'help.horse': '<b class="gold">The white horse</b>: appears on the shore only once. Bringing it down is a great honor — but it gathers light and fires at your boat. When you see the beam of light, move the boat to dodge. If it hits, the tengu tumbles into the pond and the game ends.',
+  'help.horse': '<b class="gold">The white horse</b>: sometimes appears on the shore — bring one down and another soon follows. Each is a great honor — but it gathers light and fires at your boat. When you see the beam of light, move the boat to dodge. If it hits, the tengu tumbles into the pond and the game ends.',
   'help.head': 'Head shots score ×1.5. Longer shots score more.',
   'help.aimH': 'Aiming',
   'help.aim1': 'Put the prey inside the ○ and shoot — the arrow reaches that distance. The tengu allows for arrow drop and wind drift automatically.',
