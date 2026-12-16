@@ -15,7 +15,7 @@ const UNITS = {
   },
   // 本番の広告ユニット（AdMob で作成したら入れる。空の種類は本番ビルドで出さない）
   production: {
-    interstitial: '',
+    interstitial: 'ca-app-pub-6411535997477460/9453933042',
     rewarded: '',
     banner: 'ca-app-pub-6411535997477460/4046382056',
   },
