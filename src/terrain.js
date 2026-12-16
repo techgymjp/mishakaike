@@ -30,6 +30,8 @@ export async function loadTerrain(dir) {
   const pondSdf = new Float32Array(n * n);
   const roadDist = new Float32Array(n * n);
   const damDist = new Float32Array(n * n);
+  const pathDist = new Float32Array(n * n).fill(1e4);
+  const paths = meta.paths || [];
   const slope = new Float32Array(n * n);
   for (let r = 0; r < n; r++) {
     const y = half - r * step;
@@ -42,6 +44,7 @@ export async function loadTerrain(dir) {
       pondSdf[i] = !far && pointInPolygon(x, y, meta.pond) ? dp : -dp;
       roadDist[i] = polylineDist(x, y, meta.road);
       damDist[i] = polylineDist(x, y, meta.dam);
+      if (!far) for (const pl of paths) pathDist[i] = Math.min(pathDist[i], polylineDist(x, y, pl));
       const cl = inner[r * n + Math.max(c - 1, 0)], cr = inner[r * n + Math.min(c + 1, n - 1)];
       const cu = inner[Math.max(r - 1, 0) * n + c], cd = inner[Math.min(r + 1, n - 1) * n + c];
       slope[i] = Math.hypot(cr - cl, cd - cu) / (2 * step);
@@ -49,7 +52,7 @@ export async function loadTerrain(dir) {
   }
 
   const T = {
-    meta, inner, outer, pondSdf, roadDist, damDist, slope,
+    meta, inner, outer, pondSdf, roadDist, damDist, pathDist, slope,
     innerN: n, innerSize: I.size, outerN: O.n, outerSize: O.size,
     /** 地表の高さ (水面=0) */
     heightAt(x, yN) {
@@ -140,6 +143,9 @@ function paintGround(T, palette, size = 2048) {
         col = mix3(col, P.soil, smoothstep(0.6, 1.1, sl) * 0.6);
         // 水際の湿った帯
         col = mix3(col, mix3(P.soil, P.moss, 0.4), (1 - smoothstep(0, 1.2, out)) * 0.7 * (1 - P.snow));
+        // 遊歩道 (踏み固められた土)
+        const pd = g(T.pathDist, x, y);
+        col = mix3(mix3(P.soil, P.litter, 0.5), col, smoothstep(0.5, 1.4 + 0.5 * n2, pd));
         // 道路
         if (rd < 3.2) col = mix3(P.road, col, smoothstep(2.6, 3.2, rd));
         else if (rd < 3.6) col = [0.85, 0.85, 0.82];

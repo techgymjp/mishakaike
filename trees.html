@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>御射鹿池の樹木図鑑</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #9fb6c8; font-family: sans-serif; }
+    canvas { display: block; }
+    #ui { position: fixed; left: 12px; top: 12px; background: rgba(0,0,0,0.5); color: #fff; padding: 8px 10px; border-radius: 8px; font-size: 13px; }
+    #ui button { margin: 2px; }
+    #labels span { position: fixed; transform: translateX(-50%); color: #fff; font-size: 14px; text-shadow: 0 1px 4px #000; pointer-events: none; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
+</head>
+<body>
+  <div id="ui">
+    樹木図鑑 ·
+    <button data-s="spring">新緑</button><button data-s="autumn">紅葉</button><button data-s="lateAutumn">晩秋</button><button data-s="winter">冬</button>
+    · <a href="./" style="color:#bfe">← 御射鹿池へ</a>
+  </div>
+  <div id="labels"></div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { SPECIES, SPECIES_JA, buildTree, drawFoliage, drawBark, noBackfaceFlip } from './src/treegen.js';
+
+    const params = new URLSearchParams(location.search);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: params.has('still') });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.9;
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x9fb6c8);
+    const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.3, 500);
+    camera.position.set(0, 9, 62);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 11, 0);
+    controls.update();
+    scene.add(new THREE.HemisphereLight(0xc4d6ee, 0x5c4c3c, 1.0));
+    const sun = new THREE.DirectionalLight(0xfff0dd, 2.4);
+    sun.position.set(30, 40, 35);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 40, bottom: -10, far: 200 });
+    scene.add(sun);
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(80, 48), new THREE.MeshLambertMaterial({ color: 0x9a8a62 }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    let season = params.get('season') || 'lateAutumn';
+    const leafTex = {};
+    const labels = document.getElementById('labels');
+    SPECIES.forEach((sp, i) => {
+      const m = buildTree(sp, 101 + sp.length * 1000);
+      const bt = new THREE.CanvasTexture(drawBark(sp));
+      bt.colorSpace = THREE.SRGBColorSpace;
+      bt.wrapS = bt.wrapT = THREE.RepeatWrapping;
+      leafTex[sp] = new THREE.CanvasTexture(drawFoliage(sp, season, 1));
+      leafTex[sp].colorSpace = THREE.SRGBColorSpace;
+      const g = new THREE.Group();
+      const bark = new THREE.Mesh(m.bark, noBackfaceFlip(new THREE.MeshLambertMaterial({ map: bt, vertexColors: true }), 0.1));
+      const leaf = new THREE.Mesh(m.leaf, noBackfaceFlip(new THREE.MeshLambertMaterial({ map: leafTex[sp], vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, alphaToCoverage: true })));
+      bark.castShadow = leaf.castShadow = true;
+      bark.receiveShadow = leaf.receiveShadow = true;
+      g.add(bark, leaf);
+      g.position.x = (i - 2) * 12;
+      scene.add(g);
+      const el = document.createElement('span');
+      el.textContent = SPECIES_JA[sp];
+      el.dataset.x = g.position.x;
+      labels.appendChild(el);
+      console.log(sp, 'tris', (m.bark.index.count + m.leaf.index.count) / 3);
+    });
+    document.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => {
+      season = b.dataset.s;
+      for (const sp of SPECIES) { leafTex[sp].image = drawFoliage(sp, season, 1); leafTex[sp].needsUpdate = true; }
+    });
+    const v = new THREE.Vector3();
+    function frame() {
+      controls.update();
+      renderer.render(scene, camera);
+      for (const el of labels.children) {
+        v.set(+el.dataset.x, 0, 4).project(camera);
+        el.style.left = ((v.x + 1) / 2) * innerWidth + 'px';
+        el.style.top = ((1 - v.y) / 2) * innerHeight + 8 + 'px';
+      }
+    }
+    window.__still = (pos, tgt) => {
+      if (pos) camera.position.set(...pos);
+      if (tgt) controls.target.set(...tgt);
+      frame();
+    };
+    window.__ready = true;
+    if (!params.has('still')) renderer.setAnimationLoop(frame);
+    addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+  </script>
+</body>
+</html>

@@ -6,8 +6,8 @@
   - 内側(池周辺 1.2km 四方): zoom 15 タイルを 2.5m 間隔に再サンプリング
   - 外側(遠景 24km 四方):   zoom 12 タイルを 80m 間隔に再サンプリング
 
-DEM の解像度では 1.3ha の小さな池は表現しきれないため、
-池の湖岸線・水深・堤体・道路は下の定義に従って地形に彫り込む。
+湖岸線・県道・放流水路・遊歩道は OpenStreetMap のデータ (tools/osm_features.json) を使い、
+DEM には写らない池の形・水深・堤体とあわせて地形に彫り込む。
 
 出力:
   data/inner.bin  Uint16 (little endian)  h = base + v * scale
@@ -30,10 +30,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, "tools", ".tilecache")
 OUT = os.path.join(ROOT, "data")
 
-# 池の中心 (DEM 上の窪地から推定)
-LAT0 = 36.03322
-LON0 = 138.29122
-WATER_LEVEL = 1525.5      # 水面標高 [m] (堤体標高 1,528m の資料より)
+# 湖岸線・道路・水路は OpenStreetMap 由来 (tools/osm_features.json, ODbL)
+with open(os.path.join(ROOT, "tools", "osm_features.json"), encoding="utf-8") as _f:
+    OSM = json.load(_f)
+
+# 原点 = 池ポリゴンの重心
+LAT0 = OSM["origin"]["lat"]
+LON0 = OSM["origin"]["lon"]
+WATER_LEVEL = 1526.5      # 水面標高 [m] (堤体天端 1,528m の資料より推定)
 MAX_DEPTH = 7.5           # 最大水深 [m]
 DAM_CREST = 1528.0        # 堤体天端標高 [m]
 
@@ -103,46 +107,52 @@ def sampler(z, half_m):
 
 
 # ---------------------------------------------------------------- shapes
+def _chaikin(pts, it=2, closed=True, keep=()):
+    for _ in range(it):
+        out = []
+        n = len(pts)
+        m = n if closed else n - 1
+        if not closed:
+            out.append(pts[0])
+        for i in range(m):
+            p, q = pts[i], pts[(i + 1) % n]
+            out.append((0.75 * p[0] + 0.25 * q[0], 0.75 * p[1] + 0.25 * q[1]))
+            out.append((0.25 * p[0] + 0.75 * q[0], 0.25 * p[1] + 0.75 * q[1]))
+        if not closed:
+            out.append(pts[-1])
+        pts = out
+    return [(round(x, 2), round(y, 2)) for x, y in pts]
+
+
 def pond_polygon():
-    """湖岸線 (局所座標, 反時計回り)。楕円に不規則な揺らぎを加えたもの。
-    長軸 約190m × 短軸 約90m, 面積 約1.3ha。"""
-    pts = []
-    rot = math.radians(14)
-    N = 96
-    for i in range(N):
-        t = 2 * math.pi * i / N
-        r = 1.0 + 0.06 * math.sin(3 * t + 0.7) + 0.04 * math.sin(5 * t + 2.1) + 0.025 * math.sin(9 * t + 0.3)
-        # 東側 (上流の流れ込み) にくびれと入り江
-        r += 0.10 * math.exp(-((t - 0.25) ** 2) / 0.02)
-        r -= 0.07 * math.exp(-((t - 5.6) ** 2) / 0.05)
-        x = 96 * r * math.cos(t)
-        y = 44 * r * math.sin(t)
-        # 西端(堤体側)は直線的に
-        if x < -78:
-            x = -78 + (x + 78) * 0.25
-        xr = x * math.cos(rot) - y * math.sin(rot)
-        yr = x * math.sin(rot) + y * math.cos(rot)
-        pts.append((round(xr, 2), round(yr, 2)))
-    return pts
-
-
-def _rot(x, y, deg=14):
-    r = math.radians(deg)
-    return (round(x * math.cos(r) - y * math.sin(r), 2), round(x * math.sin(r) + y * math.cos(r), 2))
+    """湖岸線 (局所座標, 反時計回り)。
+    OpenStreetMap の御射鹿池ポリゴン (way 329612738) を Chaikin 法で滑らかにしたもの。"""
+    return _chaikin([tuple(p) for p in OSM["pond"]], 2)
 
 
 def dam_line():
-    """堤体の中心線 (西端。谷が西へ落ち込む下流側)"""
-    return [_rot(-88, -52), _rot(-90, 0), _rot(-88, 52)]
+    """堤体の中心線: OSM ポリゴン西側の直線部 (北西角→南西角) を外側へ 4m ずらしたもの"""
+    P = OSM["pond"]
+    a, b, c = P[0], P[1], P[2]
+    tx, ty = c[0] - a[0], c[1] - a[1]
+    L = math.hypot(tx, ty)
+    nx, ny = ty / L, -tx / L  # 反時計回りの外向き法線
+    return [(round(p[0] + nx * 4, 2), round(p[1] + ny * 4, 2)) for p in (a, b, c)]
 
 
 def road_line():
-    """県道 (池の北岸沿い)。北西の谷から上り、池の北側を通って東へ抜ける。"""
-    return [
-        (-600, 120), (-480, 110), (-360, 95), (-250, 80), (-170, 62),
-        (-110, 55), (-40, 60), (30, 72), (100, 92), (180, 130),
-        (270, 185), (370, 235), (480, 270), (600, 290),
-    ]
+    """県道 渋ノ湯堀線 (OSM)"""
+    return [tuple(p) for p in OSM["road"]]
+
+
+def stream_line():
+    """堤体の南端から西へ流れ下る放流水路 (OSM)"""
+    return [tuple(p) for p in OSM["stream"]]
+
+
+def path_lines():
+    """池の北岸の遊歩道 (OSM)"""
+    return [[tuple(p) for p in l] for l in OSM["paths"]]
 
 
 def seg_dist(px, py, ax, ay, bx, by):
@@ -262,6 +272,31 @@ def build_inner():
     h = h * (1 - w_road) + road_h * w_road
 
 
+    # 放流水路: 堤体の南端から西の谷へ
+    st = stream_line()
+    sd, ss = polyline_dist(X, Y, st)
+    st_pts = np.array(st)
+    st_h = smp(st_pts[:, 0], st_pts[:, 1])
+    st_acc = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(st_pts, axis=0).T))])
+    st_h = np.minimum.accumulate(np.minimum(st_h, WATER_LEVEL - 0.8))  # 下流へ単調に下がる
+    bed = np.interp(ss, st_acc, st_h) - 1.2
+    w_st = 1 - smoothstep(1.2, 6.0, sd)
+    h = np.where((sdf < -2) & (w_st > 0), np.minimum(h, bed * w_st + h * (1 - w_st)), h)
+
+    # 遊歩道: 幅 1.5m 程度をならす
+    for pl in path_lines():
+        pd2, _ = polyline_dist(X, Y, pl)
+        w_p = (1 - smoothstep(0.8, 3.0, pd2)) * 0.6
+        hs = h.copy()
+        # 近傍平均でならす
+        k = 2
+        acc = np.zeros_like(h)
+        for dy in range(-k, k + 1):
+            for dx in range(-k, k + 1):
+                acc += np.roll(np.roll(h, dy, 0), dx, 1)
+        hs = acc / (2 * k + 1) ** 2
+        h = np.where(sdf < 0, h * (1 - w_p) + hs * w_p, h)
+
     # 池底: 岸から急に 1m ほど下がり、その後ゆるやかに最大水深へ
     depth = 0.6 * smoothstep(0, 3, sdf) + (MAX_DEPTH - 0.6) * smoothstep(2, 34, sdf) ** 0.8
     depth = depth + value_noise(X, Y, 9, 7) * 0.5 * smoothstep(2, 8, sdf)
@@ -311,6 +346,9 @@ def main():
         "pond": pond_polygon(),
         "dam": dam_line(),
         "road": road_line(),
+        "stream": stream_line(),
+        "paths": path_lines(),
+        "shorelineSource": OSM["source"],
         "source": "AWS Terrain Tiles (Mapzen terrarium) — https://registry.opendata.aws/terrain-tiles/",
         "coords": "x: 東 [m], y: 北 [m] (池中心原点)",
     }

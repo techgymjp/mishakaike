@@ -103,7 +103,7 @@ async function init() {
   scene.add(terrain.group);
   progress.textContent = '森を生成中 (カラマツ・シラカバ・モミ)…';
   await nextFrame();
-  forest = createForest(T, state.season, QUALITY, Object.values(VIEWS).map(([c]) => c));
+  forest = createForest(T, state.season, QUALITY, Object.values(VIEWS).map(([c]) => c), renderer);
   scene.add(forest.group);
   progress.textContent = '水面を準備中…';
   await nextFrame();
@@ -115,7 +115,7 @@ async function init() {
   document.getElementById('info').innerHTML =
     `水面標高 ${m.waterLevel} m · 堤体 ${m.damCrest} m<br>` +
     `池の面積 約 ${(m.pondAreaM2 / 10000).toFixed(2)} ha · 最大水深 約 ${m.maxDepth} m<br>` +
-    `樹木 ${forest.counts.total.toLocaleString()} 本 (カラマツ ${forest.counts.larch.toLocaleString()} / シラカバ ${forest.counts.birch} / 広葉樹 ${forest.counts.oak} / モミ ${forest.counts.fir} / アカマツ ${forest.counts.pine})<br>` +
+    `樹木 ${forest.counts.total.toLocaleString()} 本 (カラマツ ${forest.counts.larch.toLocaleString()} / シラカバ ${forest.counts.birch} / 広葉樹 ${forest.counts.oak} / スギ ${forest.counts.sugi} / アカマツ ${forest.counts.pine})<br>` +
     `中心 ${m.origin.lat.toFixed(5)}°N, ${m.origin.lon.toFixed(5)}°E`;
   document.getElementById('loading').classList.add('done');
   window.__ready = true;
@@ -131,9 +131,9 @@ controls.maxDistance = 6000;
 
 const VIEWS = {
   // [カメラ x, 北, 地上高], [注視点 x, 北, 高さ]
-  shore: [[-66, 20, 1.6], [70, -22, 3.5]],
-  dam: [[-96, -8, 2.2], [60, 10, 5]],
-  east: [[98, 8, 1.7], [-60, 0, 5]],
+  shore: [[-62, 44, 1.6], [45, -20, 3.5]],
+  dam: [[-52, -18, 2.0], [60, 5, 4]],
+  east: [[82, 2, 1.7], [-60, 0, 4]],
   bird: [[-260, 230, 150], [0, 0, 0]],
   wide: [[-1400, 1500, 900], [0, 0, 60]],
 };
@@ -264,6 +264,7 @@ function loop() {
       const g = Math.max(T.heightAt(camera.position.x, -camera.position.z), 0) + 1.2;
       if (camera.position.y < g) camera.position.y = g;
     }
+    forest.update(camera.position);
     // 影はカメラの周囲に追従 (池中心寄り)
     const c = camera.position;
     const fx = clamp(c.x, -300, 300) * 0.6, fz = clamp(c.z, -300, 300) * 0.6;
@@ -283,6 +284,13 @@ window.__still = (view, opts = {}) => {
   Object.assign(state, opts);
   updateSun();
   if (view) setView(view, true);
+  if (opts.cam) {
+    const [cx, cy, ch, tx, ty, th] = opts.cam;
+    camera.position.set(cx, T.heightAt(cx, cy) + ch, -cy);
+    controls.target.set(tx, th, -ty);
+    controls.update();
+  }
+  forest.update(camera.position, true);
   if (water) water.material.uniforms.wind.value = state.wind;
   renderer.render(scene, camera);
   return true;

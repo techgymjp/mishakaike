@@ -1,30 +1,10 @@
 import * as THREE from 'three';
 import { mulberry32, vnoise, smoothstep, lerp } from './util.js';
+import { SPECIES, buildTree, drawFoliage, drawBark, noBackfaceFlip } from './treegen.js';
 
-// ---------------------------------------------------------------------------
-// 樹冠テクスチャ (Canvas で手続き生成)
-// ---------------------------------------------------------------------------
-const CROWN_STYLE = {
-  // [枝の色, 葉の色, 葉の量 0..1]
-  larch: {
-    spring: ['#6d625a', '#8fbf4a', 0.85],
-    autumn: ['#6d625a', '#e09a32', 0.8],
-    lateAutumn: ['#a48a7e', '#e2b49c', 0.22], // 写真: 葉を落としかけた桃褐色の梢
-    winter: ['#7a6e68', '#cfc8c2', 0.0],
-  },
-  birch: {
-    spring: ['#5a4f4d', '#9cc85a', 0.7],
-    autumn: ['#5a4f4d', '#e8c24a', 0.6],
-    lateAutumn: ['#6e6266', '#a08a78', 0.0],
-    winter: ['#6e6266', '#ffffff', 0.0],
-  },
-  oak: {
-    spring: ['#5b4d42', '#7eb04a', 0.8],
-    autumn: ['#5b4d42', '#c0662e', 0.7],
-    lateAutumn: ['#7a6a62', '#9a7550', 0.06],
-    winter: ['#6e625c', '#ffffff', 0.0],
-  },
-};
+// 樹木の配置と描画
+// - カメラの近く (半径 R) は枝葉まで作り込んだ 3D モデル
+// - それより遠くは 3D モデルから焼き込んだ画像を交差カードで表示 (インポスター)
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -34,97 +14,6 @@ function makeCanvas(w, h) {
 }
 
 /** カラマツ: まっすぐな幹から水平に短い枝が出る細い円錐形 */
-function drawLarch(season, seed) {
-  const [twig, leaf, amount] = CROWN_STYLE.larch[season];
-  const W = 128, H = 512, cv = makeCanvas(W, H), ctx = cv.getContext('2d');
-  const rnd = mulberry32(seed);
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 70; i++) {
-    const t = rnd(); // 0=頂部 1=下端
-    const y = 8 + t * (H - 12);
-    const len = (0.12 + 0.88 * Math.pow(t, 0.8)) * (W * 0.5) * (0.6 + 0.4 * rnd());
-    const dir = rnd() < 0.5 ? -1 : 1;
-    const droop = (6 + 14 * t) * rnd();
-    ctx.strokeStyle = twig;
-    ctx.lineWidth = 1.6 - t * 0.4;
-    ctx.beginPath();
-    ctx.moveTo(W / 2, y);
-    ctx.quadraticCurveTo(W / 2 + dir * len * 0.5, y + 2, W / 2 + dir * len, y + droop);
-    ctx.stroke();
-    // 細かい小枝
-    ctx.lineWidth = 0.7;
-    for (let k = 0; k < 5; k++) {
-      const s = 0.25 + 0.7 * rnd();
-      const sx = W / 2 + dir * len * s, sy = y + droop * s * s;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.lineTo(sx + dir * (3 + 6 * rnd()), sy + (rnd() - 0.6) * 8);
-      ctx.stroke();
-    }
-    // 葉 (針葉の房)
-    ctx.fillStyle = leaf;
-    const nLeaf = Math.round(len * 0.55 * amount);
-    for (let k = 0; k < nLeaf; k++) {
-      const s = rnd();
-      const lx = W / 2 + dir * len * s + (rnd() - 0.5) * 6;
-      const ly = y + droop * s * s + (rnd() - 0.5) * 7;
-      ctx.globalAlpha = 0.6 + 0.4 * rnd();
-      ctx.beginPath();
-      ctx.arc(lx, ly, 1.3 + rnd() * 1.6, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-  // 細い幹 (梢)
-  ctx.strokeStyle = twig;
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(W / 2, 0);
-  ctx.lineTo(W / 2, H);
-  ctx.stroke();
-  return cv;
-}
-
-/** 落葉広葉樹 (シラカバ / ミズナラ): 枝分かれする扇形の樹冠 */
-function drawBroadleaf(kind, season, seed) {
-  const [twig, leaf, amount] = CROWN_STYLE[kind][season];
-  const W = 256, H = 256, cv = makeCanvas(W, H), ctx = cv.getContext('2d');
-  const rnd = mulberry32(seed);
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = twig;
-  const leaves = [];
-  const spread = kind === 'birch' ? 0.42 : 0.62;
-  function branch(x, y, ang, len, w, depth) {
-    const x2 = x + Math.sin(ang) * len, y2 = y - Math.cos(ang) * len;
-    ctx.lineWidth = w;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-    if (depth === 0 || len < 4) {
-      leaves.push([x2, y2]);
-      return;
-    }
-    const k = depth > 3 ? 2 : 2 + (rnd() < 0.4 ? 1 : 0);
-    for (let i = 0; i < k; i++) {
-      const a = ang + (rnd() - 0.5) * 2 * spread + (i - (k - 1) / 2) * 0.35;
-      branch(x2, y2, a * 0.92, len * (0.68 + rnd() * 0.15), w * 0.68, depth - 1);
-    }
-  }
-  const trunks = kind === 'birch' ? 1 : 2;
-  for (let t = 0; t < trunks; t++) branch(W / 2, H, (rnd() - 0.5) * 0.3, H * 0.3, 5, 7);
-  ctx.fillStyle = leaf;
-  if (amount > 0)
-    for (const [x, y] of leaves)
-      for (let k = 0; k < 6 * amount; k++) {
-        ctx.globalAlpha = 0.7 + 0.3 * rnd();
-        ctx.beginPath();
-        ctx.arc(x + (rnd() - 0.5) * 14, y + (rnd() - 0.5) * 12, 2 + rnd() * 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-  ctx.globalAlpha = 1;
-  return cv;
-}
 
 function drawGrass(season) {
   const W = 128, H = 128, cv = makeCanvas(W, H), ctx = cv.getContext('2d');
@@ -149,38 +38,6 @@ function drawGrass(season) {
   return cv;
 }
 
-function barkTexture(kind) {
-  const W = 32, H = 512, cv = makeCanvas(W, H), ctx = cv.getContext('2d');
-  const rnd = mulberry32(kind === 'birch' ? 5 : 9);
-  if (kind === 'birch') {
-    ctx.fillStyle = '#ece9e2';
-    ctx.fillRect(0, 0, W, H);
-    for (let i = 0; i < 90; i++) {
-      ctx.fillStyle = rnd() < 0.7 ? '#2a2624' : '#8d857c';
-      ctx.fillRect(rnd() * W, rnd() * H, 3 + rnd() * 12, 1 + rnd() * 2.5);
-    }
-  } else {
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, W, H);
-    for (let i = 0; i < 300; i++) {
-      const g = 150 + rnd() * 90;
-      ctx.fillStyle = `rgb(${g},${g * 0.95},${g * 0.9})`;
-      ctx.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 6 + rnd() * 20);
-    }
-  }
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
-}
-
-// ---------------------------------------------------------------------------
-// ジオメトリ
-// ---------------------------------------------------------------------------
-/**
- * 交差カード (表裏を別面にし、法線は上向き寄りにして柔らかい陰影にする)
- * 単位: 幅 1, 高さ 1。y0..y1 の範囲に配置。
- */
 function crossCards(planes, y0, y1, width = 1) {
   const pos = [], nor = [], uv = [], idx = [];
   for (let p = 0; p < planes; p++) {
@@ -205,87 +62,6 @@ function crossCards(planes, y0, y1, width = 1) {
   return g;
 }
 
-function trunkGeometry(radius, top = 0.95, taper = 0.25) {
-  const g = new THREE.CylinderGeometry(radius * taper, radius, top, 6, 1, true);
-  g.translate(0, top / 2 - 0.02, 0);
-  return g;
-}
-
-/** モミ・アカマツなど常緑針葉樹 (円錐を重ねた立体) */
-function firGeometry(seed) {
-  const rnd = mulberry32(seed);
-  const parts = [];
-  const tiers = 6;
-  for (let i = 0; i < tiers; i++) {
-    const t = i / (tiers - 1);
-    const y = 0.22 + t * 0.62;
-    const r = 0.5 * (1 - t * 0.85);
-    const c = new THREE.ConeGeometry(r, 0.26 - t * 0.06, 8, 1, true);
-    c.translate(0, y + 0.1, 0);
-    parts.push(c);
-  }
-  const g = mergeGeos(parts);
-  const p = g.attributes.position;
-  const col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i);
-    p.setX(i, p.getX(i) * (0.85 + rnd() * 0.3));
-    p.setZ(i, p.getZ(i) * (0.85 + rnd() * 0.3));
-    const v = 0.55 + 0.45 * y;
-    col[i * 3] = v;
-    col[i * 3 + 1] = v;
-    col[i * 3 + 2] = v;
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  return g;
-}
-
-/** アカマツ: 上部に平たい葉の塊 */
-function pineGeometry(seed) {
-  const rnd = mulberry32(seed);
-  const parts = [];
-  for (let i = 0; i < 6; i++) {
-    const s = new THREE.IcosahedronGeometry(0.22 + rnd() * 0.1, 0);
-    s.scale(1.3, 0.45, 1.3);
-    s.translate((rnd() - 0.5) * 0.55, 0.62 + rnd() * 0.32, (rnd() - 0.5) * 0.55);
-    parts.push(s);
-  }
-  const g = mergeGeos(parts);
-  const p = g.attributes.position;
-  const col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) {
-    const v = 0.6 + 0.4 * (p.getY(i) - 0.55) / 0.45;
-    col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = v;
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  return g;
-}
-
-function mergeGeos(list) {
-  let vc = 0, ic = 0;
-  const geos = list.map((g) => (g.index ? g : g));
-  for (const g of geos) {
-    vc += g.attributes.position.count;
-    ic += g.index ? g.index.count : g.attributes.position.count;
-  }
-  const pos = new Float32Array(vc * 3);
-  const idx = [];
-  let vo = 0;
-  for (const g of geos) {
-    pos.set(g.attributes.position.array, vo * 3);
-    if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(g.index.array[i] + vo);
-    else for (let i = 0; i < g.attributes.position.count; i++) idx.push(i + vo);
-    vo += g.attributes.position.count;
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  out.setIndex(idx);
-  void ic;
-  return out;
-}
-
 function rockGeometry(seed) {
   const rnd = mulberry32(seed);
   const g = new THREE.IcosahedronGeometry(1, 1);
@@ -299,144 +75,215 @@ function rockGeometry(seed) {
 }
 
 // ---------------------------------------------------------------------------
-// 森の生成
+// 森
 // ---------------------------------------------------------------------------
-const TYPES = ['larch', 'birch', 'oak', 'fir', 'pine'];
+const VARIANTS = 3;
+const HEIGHT = { larch: [19, 27], birch: [12, 18], oak: [10, 15], sugi: [18, 28], pine: [13, 19] };
 
-export function createForest(T, season, quality = 1, clearings = []) {
+export function createForest(T, season, quality = 1, clearings = [], renderer) {
   const group = new THREE.Group();
   const rnd = mulberry32(20241116);
+
+  // ---- モデル・マテリアル
+  const models = {}, barkMat = {}, leafMat = {}, leafTex = {};
+  for (const sp of SPECIES) {
+    models[sp] = [];
+    for (let v = 0; v < VARIANTS; v++) models[sp].push(buildTree(sp, 101 + v * 37 + sp.length * 1000));
+    const bt = new THREE.CanvasTexture(drawBark(sp));
+    bt.colorSpace = THREE.SRGBColorSpace;
+    bt.wrapS = bt.wrapT = THREE.RepeatWrapping;
+    bt.anisotropy = 4;
+    barkMat[sp] = noBackfaceFlip(new THREE.MeshLambertMaterial({ map: bt, vertexColors: true }), 0.1);
+    leafTex[sp] = new THREE.CanvasTexture(drawFoliage(sp, season, 1));
+    leafTex[sp].colorSpace = THREE.SRGBColorSpace;
+    leafTex[sp].anisotropy = 4;
+    leafMat[sp] = noBackfaceFlip(new THREE.MeshLambertMaterial({
+      map: leafTex[sp], vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, alphaToCoverage: true,
+    }));
+  }
+
+  // ---- インポスター (遠景用カード) の焼き込み
+  const impSize = quality >= 1 ? [384, 768] : [256, 512];
+  const imp = {};
+  const bakeScene = new THREE.Scene();
+  const bakeCam = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 100);
+  for (const sp of SPECIES) {
+    imp[sp] = models[sp].map((m) => {
+      const bb = new THREE.Box3().union(m.bark.boundingBox).union(m.leaf.boundingBox);
+      const w = 2 * Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z) * 1.02;
+      const h = bb.max.y * 1.01;
+      const rt = new THREE.WebGLRenderTarget(impSize[0], impSize[1], { samples: 4 });
+      rt.texture.colorSpace = THREE.SRGBColorSpace;
+      rt.texture.generateMipmaps = true;
+      rt.texture.minFilter = THREE.LinearMipmapLinearFilter;
+      const mat = new THREE.MeshLambertMaterial({ map: rt.texture, alphaTest: 0.45 });
+      const geo = crossCards(3, 0, h, w);
+      return { rt, w, h, mat, geo };
+    });
+  }
+  const bakeBark = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const bakeLeaf = new THREE.MeshBasicMaterial({ vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide });
+  function bake() {
+    const prevRT = renderer.getRenderTarget();
+    const prevClear = renderer.getClearColor(new THREE.Color());
+    const prevAlpha = renderer.getClearAlpha();
+    for (const sp of SPECIES) {
+      bakeBark.map = barkMat[sp].map;
+      bakeLeaf.map = leafTex[sp];
+      bakeBark.needsUpdate = bakeLeaf.needsUpdate = true;
+      models[sp].forEach((m, v) => {
+        const I = imp[sp][v];
+        const a = new THREE.Mesh(m.bark, bakeBark), b = new THREE.Mesh(m.leaf, bakeLeaf);
+        bakeScene.add(a, b);
+        bakeCam.left = -I.w / 2; bakeCam.right = I.w / 2; bakeCam.top = I.h; bakeCam.bottom = 0;
+        bakeCam.position.set(0, 0, 50);
+        bakeCam.lookAt(0, 0, 0);
+        bakeCam.updateProjectionMatrix();
+        // 縁のにじみを抑えるため、背景色は樹冠の平均的な色 (alpha 0)
+        renderer.setClearColor(sp === 'sugi' || sp === 'pine' ? 0x2c3a22 : 0x6a5a4e, 0);
+        renderer.setRenderTarget(I.rt);
+        renderer.clear();
+        renderer.render(bakeScene, bakeCam);
+        bakeScene.remove(a, b);
+      });
+    }
+    renderer.setRenderTarget(prevRT);
+    renderer.setClearColor(prevClear, prevAlpha);
+  }
+  bake();
+
+  // ---- 配置
   const half = T.innerSize / 2 - 8;
   const cell = 4.3 / Math.sqrt(quality);
-  const inst = { larch: [], birch: [], oak: [], fir: [], pine: [] };
-
+  const trees = [];
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3(), tv = new THREE.Vector3();
   for (let gy = -half; gy < half; gy += cell)
     for (let gx = -half; gx < half; gx += cell) {
       const x = gx + rnd() * cell, y = gy + rnd() * cell;
       const r = Math.hypot(x, y);
-      let p = lerp(0.95, 0.3, smoothstep(230, 600, r));
+      let p = lerp(0.95, 0.32, smoothstep(230, 600, r));
       const sdf = T.field(T.pondSdf, x, y);
-      if (sdf > -0.8) continue; // 水中
+      if (sdf > -1.2) continue; // 水中・水際
       const rd = T.field(T.roadDist, x, y);
       const dd = T.field(T.damDist, x, y);
-      if (rd < 7 || dd < 11) continue;
-      if (clearings.some(([cx, cy]) => Math.hypot(x - cx, y - cy) < 15)) continue;
-      // 道路と池の間はひらけた草地 (撮影ポイント付近)
-      p *= lerp(0.25, 1, smoothstep(8, 28, rd));
-      // 林のギャップ
-      p *= smoothstep(0.06, 0.22, vnoise(x * 0.012, y * 0.012, 21));
+      if (rd < 6.5 || dd < 9) continue;
+      if (clearings.some(([cx, cy]) => Math.hypot(x - cx, y - cy) < 12)) continue;
+      p *= lerp(0.3, 1, smoothstep(7, 26, rd)); // 道路沿いはひらける
+      p *= smoothstep(0.06, 0.22, vnoise(x * 0.012, y * 0.012, 21)); // 林のギャップ
       if (rnd() > p) continue;
 
       const shore = 1 - smoothstep(2, 30, -sdf);
       const patch = vnoise(x * 0.008, y * 0.008, 33); // 植林の区画
       const ev = vnoise(x * 0.03, y * 0.03, 44);
-      let type;
       const u = rnd();
-      if (ev > 0.72 && u < 0.55) type = rnd() < 0.6 ? 'fir' : 'pine';
-      else if (u < 0.08 + 0.18 * shore) type = 'birch';
-      else if (u < 0.16 + 0.22 * shore + 0.25 * (1 - patch)) type = 'oak';
-      else if (u < 0.2 + 0.22 * shore + 0.25 * (1 - patch) + 0.06) type = rnd() < 0.5 ? 'fir' : 'pine';
-      else type = 'larch';
+      let sp;
+      if (ev > 0.72 && u < 0.55) sp = rnd() < 0.6 ? 'sugi' : 'pine';
+      else if (u < 0.08 + 0.18 * shore) sp = 'birch';
+      else if (u < 0.16 + 0.2 * shore + 0.22 * (1 - patch)) sp = 'oak';
+      else if (u < 0.22 + 0.2 * shore + 0.22 * (1 - patch)) sp = rnd() < 0.5 ? 'sugi' : 'pine';
+      else sp = 'larch';
 
-      const h0 = T.heightAt(x, y);
-      let H, W;
-      switch (type) {
-        case 'larch': H = 19 + rnd() * 8; W = 4.5 + rnd() * 2.2; break;
-        case 'birch': H = 13 + rnd() * 6; W = 6 + rnd() * 3; break;
-        case 'oak': H = 11 + rnd() * 6; W = 9 + rnd() * 4; break;
-        case 'fir': H = 13 + rnd() * 9; W = 5 + rnd() * 2.5; break;
-        case 'pine': H = 14 + rnd() * 6; W = 6.5 + rnd() * 3; break;
-      }
-      inst[type].push({ x, y, h0: h0 - 0.3, H, W, rot: rnd() * Math.PI * 2, tilt: (rnd() - 0.5) * 0.05, c: rnd() });
+      const v = Math.floor(rnd() * VARIANTS);
+      const [h0, h1] = HEIGHT[sp];
+      const s = (h0 + rnd() * (h1 - h0)) / models[sp][v].H;
+      const tilt = (rnd() - 0.5) * 0.04;
+      e.set(tilt, rnd() * Math.PI * 2, tilt * 0.7);
+      q.setFromEuler(e);
+      sv.set(s * (0.9 + rnd() * 0.2), s, s * (0.9 + rnd() * 0.2));
+      tv.set(x, T.heightAt(x, y) - 0.25, -y);
+      m4.compose(tv, q, sv);
+      const c = rnd();
+      trees.push({ sp, v, x, z: -y, m: Float32Array.from(m4.elements), col: [0.88 + 0.24 * c, 0.88 + 0.24 * c, 0.86 + 0.26 * c] });
     }
 
-  // 共通の行列生成
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), t = new THREE.Vector3();
-  function fill(mesh, list, sx = (d) => d.W, sy = (d) => d.H) {
+  // ---- インスタンスメッシュ
+  const R = quality >= 1 ? 70 : 45;
+  const NEAR_CAP = quality >= 1 ? 320 : 160;
+  const groups = [];
+  for (const sp of SPECIES)
+    for (let v = 0; v < VARIANTS; v++) {
+      const list = trees.filter((t) => t.sp === sp && t.v === v);
+      const cap = Math.max(1, Math.min(list.length, NEAR_CAP));
+      const mk = (geo, mat, n) => {
+        const im = new THREE.InstancedMesh(geo, mat, Math.max(1, n));
+        im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3).fill(1), 3);
+        im.castShadow = true;
+        im.receiveShadow = true;
+        im.count = 0;
+        group.add(im);
+        return im;
+      };
+      const g = {
+        list,
+        bark: mk(models[sp][v].bark, barkMat[sp], cap),
+        leaf: mk(models[sp][v].leaf, leafMat[sp], cap),
+        far: mk(imp[sp][v].geo, imp[sp][v].mat, list.length),
+        cap,
+      };
+      g.far.frustumCulled = false;
+      groups.push(g);
+    }
+
+  const last = new THREE.Vector3(1e9, 0, 0);
+  function update(cam, force = false) {
+    if (!force && Math.hypot(cam.x - last.x, cam.z - last.z) < 4) return;
+    last.copy(cam);
+    const R2 = R * R;
+    for (const g of groups) {
+      let n = 0, f = 0;
+      const ba = g.bark.instanceMatrix.array, la = g.leaf.instanceMatrix.array, fa = g.far.instanceMatrix.array;
+      const bc = g.bark.instanceColor.array, lc = g.leaf.instanceColor.array, fc = g.far.instanceColor.array;
+      for (const t of g.list) {
+        const dx = t.x - cam.x, dz = t.z - cam.z;
+        if (dx * dx + dz * dz < R2 && n < g.cap) {
+          ba.set(t.m, n * 16);
+          la.set(t.m, n * 16);
+          bc.set(t.col, n * 3);
+          lc.set(t.col, n * 3);
+          n++;
+        } else {
+          fa.set(t.m, f * 16);
+          fc.set(t.col, f * 3);
+          f++;
+        }
+      }
+      g.bark.count = g.leaf.count = n;
+      g.far.count = f;
+      for (const im of [g.bark, g.leaf, g.far]) {
+        im.instanceMatrix.needsUpdate = true;
+        im.instanceColor.needsUpdate = true;
+      }
+      g.bark.visible = g.leaf.visible = n > 0;
+      if (n > 0) {
+        g.bark.computeBoundingSphere();
+        g.leaf.boundingSphere = g.bark.boundingSphere.clone();
+        g.leaf.boundingSphere.radius += 8;
+        g.bark.boundingSphere.radius += 8;
+      }
+    }
+  }
+
+  // ---- 湖岸の枯れ草・水中のスゲの株
+  const fillList = (mesh, list) => {
     list.forEach((d, i) => {
       e.set(d.tilt, d.rot, d.tilt * 0.7);
       q.setFromEuler(e);
-      s.set(sx(d), sy(d), sx(d));
-      t.set(d.x, d.h0, -d.y);
-      m4.compose(t, q, s);
+      sv.set(d.W, d.H, d.W);
+      tv.set(d.x, d.h0, -d.y);
+      m4.compose(tv, q, sv);
       mesh.setMatrixAt(i, m4);
     });
     mesh.instanceMatrix.needsUpdate = true;
-    mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     group.add(mesh);
-    return mesh;
-  }
-
-  const crownMats = {};
-  const crownTex = {};
-  function crownTexture(kind, ssn) {
-    const cv = kind === 'larch' ? drawLarch(ssn, 1) : drawBroadleaf(kind, ssn, kind === 'birch' ? 2 : 3);
-    const tx = new THREE.CanvasTexture(cv);
-    tx.colorSpace = THREE.SRGBColorSpace;
-    tx.anisotropy = 4;
-    return tx;
-  }
-  function crownMaterial(kind) {
-    crownTex[kind] = crownTexture(kind, season);
-    const m = new THREE.MeshLambertMaterial({ map: crownTex[kind], alphaTest: 0.35, side: THREE.FrontSide });
-    crownMats[kind] = m;
-    return m;
-  }
-
-  // --- カラマツ
-  const larchTrunk = new THREE.InstancedMesh(trunkGeometry(0.045, 0.97, 0.15), new THREE.MeshLambertMaterial({ map: barkTexture('larch'), color: 0xc4b8b0 }), inst.larch.length);
-  fill(larchTrunk, inst.larch);
-  const larchCrown = new THREE.InstancedMesh(crossCards(3, 0.38, 1.0, 1.0), crownMaterial('larch'), inst.larch.length);
-  fill(larchCrown, inst.larch);
-
-  // --- シラカバ (白い幹)
-  const birchTrunk = new THREE.InstancedMesh(trunkGeometry(0.025, 0.8, 0.3), new THREE.MeshLambertMaterial({ map: barkTexture('birch') }), inst.birch.length);
-  fill(birchTrunk, inst.birch);
-  const birchCrown = new THREE.InstancedMesh(crossCards(3, 0.3, 1.0, 1.0), crownMaterial('birch'), inst.birch.length);
-  fill(birchCrown, inst.birch);
-
-  // --- ミズナラ等の落葉樹
-  const oakTrunk = new THREE.InstancedMesh(trunkGeometry(0.03, 0.45, 0.5), new THREE.MeshLambertMaterial({ map: barkTexture('oak'), color: 0x6e645e }), inst.oak.length);
-  fill(oakTrunk, inst.oak);
-  const oakCrown = new THREE.InstancedMesh(crossCards(3, 0.0, 1.0, 1.0), crownMaterial('oak'), inst.oak.length);
-  fill(oakCrown, inst.oak);
-
-  // --- モミ
-  const firTrunk = new THREE.InstancedMesh(trunkGeometry(0.04, 0.6, 0.5), new THREE.MeshLambertMaterial({ color: 0x4a3c33 }), inst.fir.length);
-  fill(firTrunk, inst.fir);
-  const fir = new THREE.InstancedMesh(firGeometry(7), new THREE.MeshLambertMaterial({ color: 0x3b5a37, vertexColors: true }), inst.fir.length);
-  fill(fir, inst.fir);
-
-  // --- アカマツ
-  const pineTrunk = new THREE.InstancedMesh(trunkGeometry(0.035, 0.85, 0.5), new THREE.MeshLambertMaterial({ map: barkTexture('pine'), color: 0x9a5a3e }), inst.pine.length);
-  fill(pineTrunk, inst.pine);
-  const pine = new THREE.InstancedMesh(pineGeometry(8), new THREE.MeshLambertMaterial({ color: 0x3e5a2e, vertexColors: true }), inst.pine.length);
-  fill(pine, inst.pine);
-
-  // 個体ごとの色ゆらぎ
-  const col = new THREE.Color();
-  for (const [mesh, list, base] of [
-    [larchCrown, inst.larch, 0.12], [birchCrown, inst.birch, 0.1], [oakCrown, inst.oak, 0.12],
-    [fir, inst.fir, 0.18], [pine, inst.pine, 0.15], [larchTrunk, inst.larch, 0.15],
-  ]) {
-    list.forEach((d, i) => {
-      const v = 1 - base + base * 2 * d.c;
-      mesh.setColorAt(i, col.setRGB(v, v, v * (0.97 + 0.06 * d.c)));
-    });
-    mesh.instanceColor.needsUpdate = true;
-  }
-
-  // --- 湖岸の枯れ草・水中のスゲの株
+  };
   const grassList = [];
   const rg = mulberry32(99);
-  for (let i = 0; i < 6000 * quality && grassList.length < 2600 * quality; i++) {
-    const a = rg() * Math.PI * 2, r = 60 + rg() * 110;
-    const x = Math.cos(a) * r * 1.2, y = Math.sin(a) * r * 0.7;
+  for (let i = 0; i < 14000 * quality && grassList.length < 2600 * quality; i++) {
+    const x = (rg() - 0.5) * 300, y = (rg() - 0.5) * 300;
     const sdf = T.field(T.pondSdf, x, y);
-    const rd = T.field(T.roadDist, x, y);
-    if (rd < 4.5) continue;
+    if (T.field(T.roadDist, x, y) < 4.5) continue;
     let w;
     if (sdf < 0 && sdf > -18) {
       if (rg() > 1 - smoothstep(0, 18, -sdf) * 0.9) continue;
@@ -445,51 +292,45 @@ export function createForest(T, season, quality = 1, clearings = []) {
       w = 1.2 + rg() * 1.6; // スゲの株 (写真の水中の草むら)
     } else continue;
     const h0 = Math.max(T.heightAt(x, y), sdf > 0 ? -0.25 : -10);
-    grassList.push({ x, y, h0: h0 - 0.05, W: w, H: w * (0.45 + rg() * 0.3), rot: rg() * 6.28, tilt: 0, c: rg() });
+    grassList.push({ x, y, h0: h0 - 0.05, W: w, H: w * (0.45 + rg() * 0.3), rot: rg() * 6.28, tilt: 0 });
   }
   const grassTex = new THREE.CanvasTexture(drawGrass(season));
   grassTex.colorSpace = THREE.SRGBColorSpace;
-  const grassMat = new THREE.MeshLambertMaterial({ map: grassTex, alphaTest: 0.4 });
-  const grass = new THREE.InstancedMesh(crossCards(3, 0, 1, 1), grassMat, grassList.length);
-  fill(grass, grassList);
-  grass.castShadow = false;
+  const grass = new THREE.InstancedMesh(crossCards(3, 0, 1, 1), new THREE.MeshLambertMaterial({ map: grassTex, alphaTest: 0.4, alphaToCoverage: true }), grassList.length);
+  fillList(grass, grassList);
 
-  // --- 湖岸の岩 (苔むした安山岩)
+  // ---- 湖岸の岩 (苔むした安山岩)
   const rockList = [];
-  for (let i = 0; i < 4000 && rockList.length < 260; i++) {
-    const a = rg() * Math.PI * 2, r = 70 + rg() * 90;
-    const x = Math.cos(a) * r * 1.2, y = Math.sin(a) * r * 0.7;
+  for (let i = 0; i < 8000 && rockList.length < 260; i++) {
+    const x = (rg() - 0.5) * 300, y = (rg() - 0.5) * 300;
     const sdf = T.field(T.pondSdf, x, y);
     if (sdf > 1.5 || sdf < -14 || T.field(T.roadDist, x, y) < 5) continue;
     const w = 0.25 + Math.pow(rg(), 2.5) * 1.3;
     rockList.push({ x, y, h0: Math.max(T.heightAt(x, y), -0.6) - w * 0.15, W: w, H: w, rot: rg() * 6.28, tilt: rg() * 0.4, c: rg() });
   }
-  const rocks = new THREE.InstancedMesh(rockGeometry(3), new THREE.MeshStandardMaterial({ color: 0x6b6760, roughness: 0.9, flatShading: true }), rockList.length);
-  fill(rocks, rockList);
-  rockList.forEach((d, i) => {
-    rocks.setColorAt(i, col.setRGB(0.7 + 0.3 * d.c, 0.75 + 0.3 * d.c, 0.55 + 0.2 * d.c));
-  });
+  const rocks = new THREE.InstancedMesh(rockGeometry(3), new THREE.MeshLambertMaterial({ color: 0x9a948a }), rockList.length);
+  fillList(rocks, rockList);
+  rocks.castShadow = true;
+  const col = new THREE.Color();
+  rockList.forEach((d, i) => rocks.setColorAt(i, col.setRGB(0.7 + 0.3 * d.c, 0.75 + 0.3 * d.c, 0.55 + 0.2 * d.c)));
   rocks.instanceColor.needsUpdate = true;
 
-  const counts = Object.fromEntries(TYPES.map((k) => [k, inst[k].length]));
-  counts.total = TYPES.reduce((a, k) => a + inst[k].length, 0);
+  const counts = Object.fromEntries(SPECIES.map((k) => [k, trees.filter((t) => t.sp === k).length]));
+  counts.total = trees.length;
 
   return {
     group,
     counts,
+    update,
     setSeason(ssn) {
-      for (const kind of ['larch', 'birch', 'oak']) {
-        crownTex[kind].dispose();
-        crownTex[kind] = crownTexture(kind, ssn);
-        crownMats[kind].map = crownTex[kind];
-        crownMats[kind].needsUpdate = true;
+      for (const sp of SPECIES) {
+        leafTex[sp].image = drawFoliage(sp, ssn, 1);
+        leafTex[sp].needsUpdate = true;
       }
+      bake();
       grassTex.image = drawGrass(ssn);
       grassTex.needsUpdate = true;
       grass.visible = ssn !== 'winter';
-      const snow = ssn === 'winter';
-      fir.material.color.set(snow ? 0x5d6e5c : 0x3b5a37);
-      pine.material.color.set(snow ? 0x66745c : 0x3e5a2e);
     },
   };
 }
