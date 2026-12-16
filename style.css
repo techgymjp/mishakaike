@@ -42,3 +42,77 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1412; col
   #panel { width: auto; left: 10px; right: 10px; top: auto; bottom: 46px; max-height: 45vh; overflow: auto; }
   #hud h1 { font-size: 22px; }
 }
+
+/* ---------------------------------------------------------------- ゲーム */
+#gCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+#gPops { position: fixed; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
+#gPops .pop { position: absolute; left: 0; top: 0; font-family: sans-serif; font-weight: 700; font-size: 18px; color: #fff;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.7); white-space: nowrap; }
+#gPops .pop.gold { color: #ffd76e; font-size: 24px; }
+.gold { color: #ffd76e; }
+#game { position: fixed; inset: 0; pointer-events: none; z-index: 4; font-family: sans-serif; }
+#game section { display: none; }
+#game section.on { display: block; }
+#game .card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 92vw);
+  max-height: 94vh; overflow: auto; padding: 26px 28px; border-radius: 16px; text-align: center; pointer-events: auto;
+  background: rgba(10, 18, 16, 0.58); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.1); }
+#game .card.small { width: 300px; }
+#game .gt { font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; font-size: 52px; letter-spacing: 0.45em; padding-left: 0.45em; }
+#game .gt2 { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 26px; letter-spacing: 0.3em; margin-bottom: 14px; }
+#game .gs { font-size: 12px; letter-spacing: 0.4em; opacity: 0.7; margin: 4px 0 14px; }
+#game .lead { font-size: 14px; line-height: 1.8; opacity: 0.92; margin: 0 0 14px; }
+#game .today { margin: 12px auto; padding: 10px 14px; border-radius: 10px; background: rgba(255,255,255,0.06); max-width: 440px; }
+#game .today .lbl { font-size: 11px; opacity: 0.6; letter-spacing: 0.2em; margin-bottom: 4px; }
+#gScene, #rScene { font-size: 15px; }
+#gSceneWind { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+#gPoem { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 13px; opacity: 0.8; margin-top: 6px; }
+#game .btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+#game button { font: inherit; font-size: 14px; color: #eef2ee; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 8px; padding: 9px 16px; cursor: pointer; pointer-events: auto; }
+#game button:hover { background: rgba(255,255,255,0.2); }
+#game button.primary { background: #3f8c76; border-color: #6fc1a6; font-weight: 700; padding: 10px 26px; }
+#game button:disabled { opacity: 0.5; }
+#gBest, #rBest { margin-top: 10px; font-size: 13px; opacity: 0.8; }
+#game .howto { margin-top: 14px; font-size: 11.5px; line-height: 1.7; opacity: 0.62; }
+#game .howto .touch { display: none; }
+body.touch #game .howto .touch { display: inline; }
+body.touch #game .howto .pc { display: none; }
+#game .big { font-size: 22px; } #game .big b { font-size: 54px; }
+#rDetail { font-size: 14px; line-height: 1.8; margin-top: 6px; }
+
+#gHud .bar { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: flex; gap: 22px;
+  padding: 6px 18px; border-radius: 22px; background: rgba(0,0,0,0.3); text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+#gHud .k { font-size: 11px; opacity: 0.7; margin-right: 6px; }
+#gHud b { font-size: 19px; font-variant-numeric: tabular-nums; }
+#gTime.low { color: #ff9a7a; }
+#gHud .aim { position: absolute; left: 16px; bottom: 16px; display: grid; grid-template-columns: auto auto; gap: 4px 16px;
+  padding: 10px 14px; border-radius: 10px; background: rgba(0,0,0,0.3); text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+#gHud .aim b { font-size: 15px; }
+#gDist.on { color: #ffd76e; }
+#gWindArrow { display: inline-block; font-style: normal; font-weight: 700; margin-right: 6px; transition: transform 0.2s; }
+#gHud .reload { position: absolute; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); width: 56px; height: 3px;
+  background: rgba(255,255,255,0.15); border-radius: 2px; overflow: hidden; }
+#gHud .reload div { height: 100%; width: 100%; background: rgba(255,255,255,0.7); }
+#gHud .reload.ready { opacity: 0; transition: opacity 0.3s; }
+#gMsg { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); font-size: 18px; opacity: 0; transition: opacity 0.5s;
+  text-shadow: 0 1px 6px rgba(0,0,0,0.8); white-space: nowrap; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; }
+#gMsg.show { opacity: 1; }
+#gMsg.gold { color: #ffd76e; font-size: 24px; }
+#joy { position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3);
+  display: none; }
+#joy.on { display: block; }
+#knob { position: absolute; left: 35px; top: 35px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.35); }
+#fireBtn, #zoomBtn { display: none; position: absolute; border-radius: 50% !important; font-family: "Hiragino Mincho ProN", serif !important; }
+body.touch #fireBtn { display: block; right: 22px; bottom: 34px; width: 84px; height: 84px; font-size: 30px !important; background: rgba(160,60,40,0.55) !important; }
+body.touch #zoomBtn { display: block; right: 118px; bottom: 30px; width: 56px; height: 56px; font-size: 20px !important; }
+#zoomBtn.on { background: #3f8c76 !important; }
+body.touch #gHud .aim { bottom: auto; top: 56px; left: 10px; padding: 6px 10px; }
+
+body.gameOn #hud, body.gameOn #panel, body.gameOn #help { display: none; }
+body.playing #c { cursor: crosshair; }
+#backToGame { background: rgba(63,140,118,0.5) !important; }
+@media (max-width: 640px) {
+  #game .gt { font-size: 40px; }
+  #gHud .bar { gap: 12px; padding: 5px 12px; }
+}

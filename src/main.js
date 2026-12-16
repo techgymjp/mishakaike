@@ -5,6 +5,8 @@ import { loadTerrain, createTerrain } from './terrain.js';
 import { createWater } from './water.js';
 import { createForest } from './trees.js';
 import { clamp, smoothstep } from './util.js';
+import { createGame } from './game/game.js';
+import { createMist } from './mist.js';
 
 const params = new URLSearchParams(location.search);
 const QUALITY = { low: 0.45, mid: 0.75, high: 1 }[params.get('q')] ?? (matchMedia('(pointer: coarse)').matches ? 0.45 : 1);
@@ -91,7 +93,8 @@ function updateSun() {
 }
 
 // ---------------------------------------------------------------- world
-let T, terrain, water, forest;
+let T, terrain, water, forest, game, mist;
+let windDir = 0.6;
 
 async function init() {
   progress.textContent = '地形データを読み込み中…';
@@ -109,6 +112,8 @@ async function init() {
   await nextFrame();
   water = createWater(T, renderer);
   scene.add(water);
+  mist = createMist(T);
+  scene.add(mist.group);
   updateSun();
   setView('shore', true);
   const m = T.meta;
@@ -117,9 +122,47 @@ async function init() {
     `池の面積 約 ${(m.pondAreaM2 / 10000).toFixed(2)} ha · 最大水深 約 ${m.maxDepth} m<br>` +
     `樹木 ${forest.counts.total.toLocaleString()} 本 (カラマツ ${forest.counts.larch.toLocaleString()} / シラカバ ${forest.counts.birch} / 広葉樹 ${forest.counts.oak} / スギ ${forest.counts.sugi} / アカマツ ${forest.counts.pine})<br>` +
     `中心 ${m.origin.lat.toFixed(5)}°N, ${m.origin.lon.toFixed(5)}°E`;
+  game = createGame({ scene, camera, renderer, T, env });
+  await game.boot();
   document.getElementById('loading').classList.add('done');
   window.__ready = true;
 }
+
+// ---------------------------------------------------------------- ゲームから景色を操作する
+const SEASON_BTN = (v) => document.querySelectorAll('#season button').forEach((x) => x.classList.toggle('on', x.dataset.v === v));
+const env = {
+  async setScenery(sc) {
+    if (sc.season !== state.season) {
+      state.season = sc.season;
+      document.getElementById('loading').classList.remove('done');
+      progress.textContent = '季節を移しています…';
+      await nextFrame();
+      terrain.setSeason(state.season);
+      forest.setSeason(state.season);
+      document.getElementById('loading').classList.add('done');
+    }
+    SEASON_BTN(state.season);
+    Object.assign(state, { hour: sc.hour, fog: sc.fog, wind: sc.wind });
+    windDir = sc.windDir;
+    document.getElementById('time').value = sc.hour;
+    document.getElementById('wind').value = sc.wind;
+    document.getElementById('fog').value = sc.fog;
+    water.material.uniforms.frozen.value = 0; // 舟を浮かべるので凍結前の初冬
+    updateSun();
+  },
+  setTime(h) { state.hour = h; updateSun(); },
+  setWind(w) { state.wind = w; },
+  setControls(viewer) {
+    controls.enabled = viewer && !state.walk;
+    water.material.uniforms.frozen.value = viewer && state.season === 'winter' ? 1 : 0;
+    if (viewer) {
+      camera.fov = 50;
+      camera.updateProjectionMatrix();
+      setView('shore');
+    }
+  },
+  light: () => ({ hemi: hemi.intensity, sun: sun.intensity, sunColor: sun.color }),
+};
 
 // ---------------------------------------------------------------- views
 const controls = new OrbitControls(camera, canvas);
@@ -250,14 +293,18 @@ function loop() {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
   if (window.__ready) {
-    if (flight) {
+    const gameOn = game.mode !== 'off';
+    game.update(dt);
+    if (gameOn) { /* カメラはゲームが動かす */ }
+    else if (flight) {
       flight.t = Math.min(flight.t + dt / 2.2, 1);
       const k = flight.t * flight.t * (3 - 2 * flight.t);
       camera.position.lerpVectors(flight.c0, flight.c1, k);
       controls.target.lerpVectors(flight.t0, flight.t1, k);
       if (flight.t >= 1) flight = null;
     }
-    if (state.walk) updateWalk(dt);
+    if (gameOn) { /* */ }
+    else if (state.walk) updateWalk(dt);
     else {
       controls.update();
       // 地面にめり込まない
@@ -271,10 +318,12 @@ function loop() {
     sun.target.position.set(fx, 0, fz);
     sun.position.copy(sunDir).multiplyScalar(700).add(sun.target.position);
     water.material.uniforms.time.value += dt;
+    mist.update(dt, state.fog + (1 - smoothstep(7, 9.5, state.hour)) * 0.15, state.wind, windDir, scene.fog.color);
     water.material.uniforms.wind.value = state.wind;
     if ((frame++ & 15) === 0)
       elevEl.textContent = Math.round(T.heightAt(c.x, -c.z) + T.meta.waterLevel).toLocaleString();
     renderer.render(scene, camera);
+    game.renderOverlay();
   }
   requestAnimationFrame(loop);
 }
@@ -291,8 +340,10 @@ window.__still = (view, opts = {}) => {
     controls.update();
   }
   forest.update(camera.position, true);
+  if (mist) mist.update(0.016, state.fog + (1 - smoothstep(7, 9.5, state.hour)) * 0.15, state.wind, windDir, scene.fog.color);
   if (water) water.material.uniforms.wind.value = state.wind;
   renderer.render(scene, camera);
+  if (opts.overlay) game.renderOverlay();
   return true;
 };
 

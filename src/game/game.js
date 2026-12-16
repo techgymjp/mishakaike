@@ -1,0 +1,1009 @@
+// 御射鹿 — 池に浮かぶ舟から、岸や道に現れる鹿を弓で射るゲーム
+// 操作系 (WASD+Shift / ポインタロックで視点 / ホイール・↑↓で仰角微調整 / クリック・Spaceで発射 /
+// タッチは左スティック・右スワイプ・FIRE) はナスカの地上絵ゲームに倣う
+import * as THREE from 'three';
+import { Quadruped, ANIMAL_KINDS } from './animals.js';
+import { createBoat, createViewBow, makeArrow } from './boat.js';
+import { sfx, initAudio, toggleMute } from './audio.js';
+import { randomScenery, describe } from './scenery.js';
+import { clamp, smoothstep, polylineDist } from '../util.js';
+
+const V3 = THREE.Vector3;
+const DEG = Math.PI / 180;
+const ROUND_T = 180; // 秒
+const ARROWS = 24;
+const ARROW_V = 62; // 初速 m/s
+const G = 9.8;
+const RELOAD_T = 1.15;
+const PITCH_MIN = -15 * DEG, PITCH_MAX = 45 * DEG;
+const EYE = 1.22; // 水面からの目の高さ (舟に座る)
+const SENS = 0.0022;
+const PINS = [25, 50, 75, 100, 125];
+const NAMES = { stag: '牡鹿', doe: '雌鹿', horse: '白馬' };
+const rand = (a, b) => a + Math.random() * (b - a);
+const IS_TOUCH = matchMedia('(pointer: coarse)').matches;
+
+export function createGame({ scene, camera, renderer, T, env }) {
+  const $ = (id) => document.getElementById(id);
+  const ui = {
+    root: $('game'), title: $('gTitle'), scene: $('gScene'), sceneWind: $('gSceneWind'), poem: $('gPoem'),
+    start: $('gStart'), reroll: $('gReroll'), viewer: $('gViewer'), best: $('gBest'),
+    hud: $('gHud'), score: $('gScore'), time: $('gTime'), arrows: $('gArrows'), elev: $('gElev'), az: $('gAz'),
+    dist: $('gDist'), wind: $('gWind'), windArrow: $('gWindArrow'), msg: $('gMsg'), reload: $('gReload'),
+    pause: $('gPause'), resume: $('gResume'), quit: $('gQuit'),
+    result: $('gResult'), rScore: $('rScore'), rDetail: $('rDetail'), rBest: $('rBest'), rScene: $('rScene'),
+    again: $('gAgain'), toTitle: $('gToTitle'), canvas: $('gCanvas'), pops: $('gPops'),
+    joy: $('joy'), knob: $('knob'), fireBtn: $('fireBtn'), zoomBtn: $('zoomBtn'), backToGame: $('backToGame'),
+  };
+  const hctx = ui.canvas.getContext('2d');
+  const canvas = renderer.domElement;
+
+  // ------------------------------------------------------------ 状態
+  let mode = 'title'; // title | play | paused | result | off
+  let scenery = randomScenery();
+  let elapsed = 0, timeLeft = ROUND_T, arrowsLeft = ARROWS, score = 0, shots = 0, hits = 0;
+  let reload = 0, longest = 0, spawnT = 2, horseAt = -1, horseDone = false, clock = 0;
+  const tally = { stag: 0, doe: 0, horse: 0 };
+  const keys = {};
+  const player = { pos: new V3(), vel: new V3(), yaw: 0, pitch: 3 * DEG, heading: 0, zoom: 0, zoomHeld: false };
+  let best = 0;
+  try { best = +localStorage.getItem('mishaka_best') || 0; } catch (e) { /* noop */ }
+
+  // ------------------------------------------------------------ 舟と弓
+  const boat = createBoat();
+  scene.add(boat);
+  const vmScene = new THREE.Scene();
+  const vmCam = new THREE.PerspectiveCamera(60, 1, 0.01, 10);
+  const vmHemi = new THREE.HemisphereLight(0xffffff, 0x554433, 1);
+  const vmSun = new THREE.DirectionalLight(0xffffff, 1.5);
+  vmSun.position.set(0.4, 1, 0.3);
+  vmScene.add(vmHemi, vmSun, vmCam);
+  const viewBow = createViewBow();
+  vmCam.add(viewBow.root);
+
+  // ------------------------------------------------------------ 地形ユーティリティ
+  const sdf = (x, yN) => T.field(T.pondSdf, x, yN);
+  const ground = (x, yN) => T.heightAt(x, yN);
+  const sdfGrad = (x, yN) => {
+    const e = 1.5;
+    const gx = sdf(x + e, yN) - sdf(x - e, yN), gy = sdf(x, yN + e) - sdf(x, yN - e);
+    const l = Math.hypot(gx, gy) || 1;
+    return [gx / l, gy / l]; // 池の内側へ向かう向き
+  };
+  const toWorld = (x, yN, h, out = new V3()) => out.set(x, h, -yN);
+
+  // ------------------------------------------------------------ 出現地点
+  // 岸: 池の外側 3–7 m の開けた所 / 道: 県道沿い
+  const shoreSpots = [];
+  {
+    const P = T.meta.pond;
+    let acc = 0;
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length];
+      const seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let s = 0; s < seg; s += 3, acc += 3) {
+        if (acc % 9 > 3) continue;
+        const x0 = a[0] + (b[0] - a[0]) * (s / seg), y0 = a[1] + (b[1] - a[1]) * (s / seg);
+        const [gx, gy] = sdfGrad(x0, y0);
+        const d = rand(3, 7);
+        const x = x0 - gx * d, y = y0 - gy * d;
+        const fx = x0 - gx * 38, fy = y0 - gy * 38;
+        if (ground(x, y) > 6 || ground(x, y) < 0.2 || T.field(T.slope, x, y) > 0.55) continue;
+        if (T.field(T.slope, fx, fy) > 0.9) continue;
+        shoreSpots.push({ x, y, fx, fy, out: [-gx, -gy], kind: 'shore' });
+      }
+    }
+  }
+  const roadSpots = [];
+  {
+    const R = T.meta.road;
+    for (let i = 0; i < R.length - 1; i++) {
+      const a = R[i], b = R[i + 1];
+      const seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const nx = -(b[1] - a[1]) / seg, ny = (b[0] - a[0]) / seg;
+      for (let s = 0; s < seg; s += 6) {
+        const x = a[0] + (b[0] - a[0]) * (s / seg), y = a[1] + (b[1] - a[1]) * (s / seg);
+        const r = Math.hypot(x, y);
+        if (r > 170 || sdf(x, y) > -8) continue;
+        // 池が見通せる側から現れ、道を渡っていく
+        const side = sdf(x + nx * 10, y + ny * 10) > sdf(x - nx * 10, y - ny * 10) ? 1 : -1;
+        roadSpots.push({ x, y, fx: x - nx * side * 30, fy: y - ny * side * 30, lx: x + nx * side * 14, ly: y + ny * side * 14, kind: 'road' });
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ 動物
+  const animals = [];
+  class Animal {
+    constructor(kind, spot) {
+      this.kind = kind;
+      this.q = new Quadruped(kind);
+      this.K = ANIMAL_KINDS[kind];
+      this.spot = spot;
+      this.x = spot.fx; this.y = spot.fy;
+      this.state = 'enter';
+      this.t = 0;
+      this.stay = kind === 'horse' ? rand(14, 20) : rand(14, 30);
+      this.alertness = 0;
+      this.heading = Math.atan2(spot.x - spot.fx, -(spot.y - spot.fy));
+      this.look = 0;
+      this.headDown = 0;
+      this.alpha = 0;
+      this.spheres = [];
+      this.target = [spot.x, spot.y];
+      this.speed = 0;
+      this.q.setOpacity(0.01);
+      scene.add(this.q.root);
+      this.place();
+    }
+    dist() { return Math.hypot(this.x - player.pos.x, this.y + player.pos.z); }
+    place() {
+      const h = ground(this.x, this.y);
+      this.q.root.position.set(this.x, h, -this.y);
+      this.q.root.rotation.y = this.heading;
+    }
+    moveToward(tx, ty, sp, dt) {
+      const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy);
+      if (d < 0.3) return true;
+      const want = Math.atan2(dx, -dy);
+      let dh = want - this.heading;
+      dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+      this.heading += clamp(dh, -dt * 3, dt * 3);
+      const k = Math.max(0, Math.cos(dh));
+      const step = Math.min(d, sp * dt * k);
+      this.x += Math.sin(this.heading) * step;
+      this.y -= Math.cos(this.heading) * step;
+      return false;
+    }
+    flee(reason) {
+      if (this.state === 'flee' || this.state === 'hit' || this.state === 'gone') return;
+      this.state = 'flee';
+      this.t = 0;
+      // 森の奥へ
+      const s = this.spot;
+      const ox = s.kind === 'shore' ? s.out[0] : (s.fx - s.x) / 30;
+      const oy = s.kind === 'shore' ? s.out[1] : (s.fy - s.y) / 30;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      this.target = [this.x + ox * 60 - oy * 25 * side, this.y + oy * 60 + ox * 25 * side];
+      if (this.kind === 'horse') sfx.neigh(this.dist());
+      else if (reason !== 'quiet') sfx.alarm(this.dist());
+      sfx.hooves(this.dist(), this.kind === 'horse' ? 10 : 6);
+    }
+    alarm(level, src) {
+      // level: 0..1 の驚き
+      if (this.state === 'hit' || this.state === 'gone' || this.state === 'flee') return;
+      const wary = this.kind === 'horse' ? 1.8 : 1;
+      this.alertness += level * wary;
+      if (this.alertness > 0.9) this.flee();
+      else if (this.state !== 'enter') {
+        this.state = 'alert';
+        this.t = 0;
+        if (src) this.lookAt = src;
+      }
+    }
+    update(dt) {
+      this.t += dt;
+      const K = this.K;
+      let gait = 0, sp = 0, headDown = 0, look = 0;
+      const walkV = this.kind === 'horse' ? 1.4 : 1.1;
+      const runV = this.kind === 'horse' ? 10.5 : 8.5;
+      // 舟が近いと警戒
+      const d = this.dist();
+      const near = this.kind === 'horse' ? 55 : 26;
+      if (d < near && this.state !== 'flee' && this.state !== 'hit') this.alertness += dt * (near - d) / near * 1.5;
+      this.alertness = Math.max(0, this.alertness - dt * 0.05);
+      if (this.alertness > 1 && this.state !== 'hit') this.flee();
+
+      switch (this.state) {
+        case 'enter': {
+          this.alpha = Math.min(1, this.alpha + dt * 0.7);
+          gait = 1; sp = walkV;
+          if (this.moveToward(this.target[0], this.target[1], sp, dt)) { this.state = 'graze'; this.t = 0; }
+          break;
+        }
+        case 'graze': {
+          headDown = Math.sin(this.t * 0.7) > -0.6 ? 1 : 0;
+          if (this.kind === 'horse') headDown *= 0.8;
+          // ときどき数歩歩く
+          if (this.spot.kind === 'road' && this.t > 3 && this.t < 3.1) this.target = [this.spot.lx, this.spot.ly];
+          if (Math.hypot(this.target[0] - this.x, this.target[1] - this.y) > 0.4) {
+            gait = 1; sp = walkV * 0.7;
+            this.moveToward(this.target[0], this.target[1], sp, dt);
+          }
+          if (this.t > this.stay) {
+            this.state = 'leave';
+            this.t = 0;
+            const s = this.spot;
+            this.target = s.kind === 'shore' ? [s.fx + rand(-15, 15), s.fy + rand(-15, 15)] : [s.lx * 2 - s.x, s.ly * 2 - s.y];
+          }
+          break;
+        }
+        case 'alert': {
+          headDown = 0;
+          const src = this.lookAt || [player.pos.x, -player.pos.z];
+          const want = Math.atan2(src[0] - this.x, -(src[1] - this.y));
+          let dh = want - this.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+          look = clamp(dh, -1, 1);
+          if (this.t > rand(2.5, 4.5)) { this.state = 'graze'; this.t = 0; this.alertness *= 0.6; }
+          break;
+        }
+        case 'leave': {
+          gait = 1; sp = walkV;
+          if (this.moveToward(this.target[0], this.target[1], sp, dt) || this.t > 30) this.state = 'gone';
+          this.alpha = Math.min(this.alpha, 1 - smoothstep(18, 30, this.t));
+          break;
+        }
+        case 'flee': {
+          gait = 2; sp = runV * Math.min(1, 0.4 + this.t * 2);
+          if (this.moveToward(this.target[0], this.target[1], sp, dt)) this.state = 'gone';
+          this.alpha = 1 - smoothstep(4, 6, this.t);
+          if (this.t > 6) this.state = 'gone';
+          break;
+        }
+        case 'hit': {
+          // 跳ねて森へ去り、すっと消える (流血表現なし)
+          gait = 2; sp = runV * 0.6 * Math.max(0, 1 - this.t * 0.4);
+          this.moveToward(this.target[0], this.target[1], sp, dt);
+          this.alpha = 1 - smoothstep(0.6, 2.2, this.t);
+          if (this.t > 2.3) this.state = 'gone';
+          break;
+        }
+      }
+      this.speed = sp;
+      this.q.animate(dt, sp, gait, headDown, look);
+      if (this.state === 'hit') this.q.body.rotation.x = -0.25 * Math.sin(Math.min(this.t * 4, Math.PI));
+      this.place();
+      this.q.setOpacity(Math.max(0.01, Math.round(this.alpha * 20) / 20));
+      this.q.root.visible = this.alpha > 0.02;
+      this.q.root.updateMatrixWorld(true);
+      this.q.hitSpheres(this.spheres);
+    }
+    dispose() {
+      scene.remove(this.q.root);
+      this.q.root.traverse((o) => { if (o.isMesh && o.userData.ownMat) o.material.dispose(); });
+    }
+  }
+
+  function spawn(kind, spotOverride) {
+    const px = player.pos.x, py = -player.pos.z;
+    const minD = kind === 'horse' ? 60 : 38;
+    let pool;
+    if (spotOverride) pool = [spotOverride];
+    else {
+      const useRoad = kind !== 'horse' && roadSpots.length && Math.random() < 0.3;
+      pool = (useRoad ? roadSpots : shoreSpots).filter((s) => {
+        const dd = Math.hypot(s.x - px, s.y - py);
+        return dd > minD && dd < (kind === 'horse' ? 140 : 160) && !animals.some((a) => Math.hypot(a.x - s.x, a.y - s.y) < 12);
+      });
+      if (kind === 'horse' && pool.length) {
+        pool.sort((a, b) => Math.hypot(b.x - px, b.y - py) - Math.hypot(a.x - px, a.y - py));
+        pool = pool.slice(0, Math.max(3, pool.length >> 2));
+      }
+    }
+    if (!pool.length) return null;
+    const a = new Animal(kind, pool[Math.floor(Math.random() * pool.length)]);
+    animals.push(a);
+    if (kind === 'horse') {
+      flash('霧の向こうに白馬が現れた…', 'gold');
+      sfx.chime();
+    }
+    return a;
+  }
+
+  // ------------------------------------------------------------ 矢
+  const flying = [];
+  const stuck = [];
+  const ripples = [];
+  const rippleGeo = new THREE.RingGeometry(0.85, 1, 40);
+  rippleGeo.rotateX(-Math.PI / 2);
+  const windVec = new V3();
+
+  function fire() {
+    if (mode !== 'play') return;
+    if (reload > 0) { sfx.empty(); return; }
+    if (arrowsLeft <= 0) { flash('矢が尽きた'); return; }
+    arrowsLeft--; shots++;
+    reload = RELOAD_T;
+    const dir = new V3();
+    camera.getWorldDirection(dir);
+    const obj = makeArrow();
+    const p = camera.position.clone().addScaledVector(dir, 0.6).add(new V3(0, -0.05, 0));
+    obj.position.copy(p).addScaledVector(dir, -0.85);
+    obj.lookAt(_a.copy(obj.position).sub(dir));
+    scene.add(obj);
+    flying.push({ obj, p, v: dir.multiplyScalar(ARROW_V), t: 0, from: camera.position.clone() });
+    sfx.release();
+    viewBow.set(0, false, 0, true);
+    drawAmt = 0;
+  }
+
+  const _a = new V3(), _b = new V3(), _ab = new V3(), _ac = new V3();
+  function segSphere(a, b, c, r) {
+    _ab.subVectors(b, a);
+    const l2 = _ab.lengthSq();
+    const t = clamp(_ac.subVectors(c, a).dot(_ab) / l2, 0, 1);
+    return _a.copy(a).addScaledVector(_ab, t).distanceToSquared(c) <= r * r ? t : -1;
+  }
+
+  function impact(p, level) {
+    for (const a of animals) {
+      const d = Math.hypot(a.x - p.x, a.y + p.z);
+      const R = a.kind === 'horse' ? 30 : 16;
+      if (d < R) a.alarm(level * (1 - d / R) * 1.6, [p.x, -p.z]);
+    }
+  }
+
+  function updateArrows(dt) {
+    windVec.set(Math.cos(scenery.windDir), 0, Math.sin(scenery.windDir)).multiplyScalar(scenery.wind * 5.5);
+    for (let i = flying.length - 1; i >= 0; i--) {
+      const A = flying[i];
+      const n = 3, h = dt / n;
+      let done = false;
+      for (let s = 0; s < n && !done; s++) {
+        _b.copy(A.p);
+        A.v.y -= G * h;
+        A.v.addScaledVector(windVec, h);
+        A.p.addScaledVector(A.v, h);
+        A.t += h;
+        // 動物
+        for (const an of animals) {
+          if (an.state === 'hit' || an.state === 'gone' || an.alpha < 0.3) continue;
+          if (an.q.root.position.distanceToSquared(A.p) > 36) continue;
+          let hitPart = null, bt = 2;
+          for (const sp of an.spheres) {
+            const t = segSphere(_b, A.p, sp.c, sp.r);
+            if (t >= 0 && t < bt) { bt = t; hitPart = sp.part; }
+          }
+          if (hitPart) {
+            const at = _b.clone().lerp(A.p, bt);
+            onHit(an, hitPart, at, A);
+            done = true;
+            break;
+          }
+        }
+        if (done) break;
+        // 地面・水面
+        const yN = -A.p.z;
+        const g = ground(A.p.x, yN);
+        if (A.p.y <= 0 && sdf(A.p.x, yN) > -0.5 && g < 0) {
+          addRipple(A.p.x, A.p.z, 1.2);
+          sfx.splash(A.p.distanceTo(camera.position));
+          impact(A.p, 0.55);
+          scene.remove(A.obj);
+          done = true;
+        } else if (A.p.y <= g) {
+          A.p.y = g + 0.02;
+          const vn = A.v.clone().normalize();
+          A.obj.position.copy(A.p).addScaledVector(vn, -0.55);
+          A.obj.lookAt(_a.copy(A.obj.position).sub(vn));
+          stuck.push({ obj: A.obj, t: 0 });
+          sfx.thud(A.p.distanceTo(camera.position));
+          impact(A.p, 0.7);
+          done = true;
+        } else if (A.t > 7) {
+          scene.remove(A.obj);
+          done = true;
+        }
+      }
+      if (done) { flying.splice(i, 1); continue; }
+      _ab.copy(A.v).normalize();
+      A.obj.position.copy(A.p).addScaledVector(_ab, -0.85);
+      A.obj.lookAt(_a.copy(A.obj.position).sub(A.v));
+    }
+    for (let i = stuck.length - 1; i >= 0; i--) {
+      if ((stuck[i].t += dt) > 12) { scene.remove(stuck[i].obj); stuck.splice(i, 1); }
+    }
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const r = ripples[i];
+      r.t += dt;
+      const k = r.t / 2.2;
+      r.m.scale.setScalar(0.2 + k * 4 * r.s);
+      r.m.material.opacity = 0.45 * (1 - k);
+      if (k >= 1) { scene.remove(r.m); r.m.material.dispose(); ripples.splice(i, 1); }
+    }
+  }
+
+  function addRipple(x, z, s) {
+    for (let k = 0; k < 2; k++) {
+      const m = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: 0xdfe8ea, transparent: true, opacity: 0.4, depthWrite: false }));
+      m.position.set(x, 0.03, z);
+      scene.add(m);
+      ripples.push({ m, t: -k * 0.35, s });
+    }
+  }
+
+  function onHit(an, part, at, A) {
+    hits++;
+    const dist = A.from.distanceTo(at);
+    longest = Math.max(longest, dist);
+    const base = an.K.score;
+    const vital = part === 'head';
+    const bonus = Math.round(dist * (an.kind === 'horse' ? 4 : 1.2));
+    const pts = Math.round(base * (vital ? 1.5 : 1)) + bonus;
+    score += pts;
+    tally[an.kind]++;
+    // 矢を動物に刺す
+    const vn = A.v.clone().normalize();
+    A.obj.position.copy(at).addScaledVector(vn, -0.7);
+    A.obj.lookAt(_a.copy(A.obj.position).sub(vn));
+    an.q.root.updateMatrixWorld(true);
+    an.q.root.worldToLocal(A.obj.position);
+    A.obj.quaternion.premultiply(an.q.root.quaternion.clone().invert());
+    an.q.root.add(A.obj);
+    an.state = 'hit';
+    an.t = 0;
+    const s = an.spot;
+    an.target = s.kind === 'shore' ? [s.fx, s.fy] : [s.fx, s.fy];
+    sfx.hit(dist);
+    popup(an.q.root.position.clone().add(new V3(0, 2, 0)),
+      `${NAMES[an.kind]} ${vital ? '急所 ' : ''}+${pts}`, an.kind === 'horse' ? 'gold' : '');
+    if (an.kind === 'horse') flash(`白馬を射止めた！ ${Math.round(dist)} m`, 'gold');
+    else if (dist > 90) flash(`遠矢 ${Math.round(dist)} m`);
+    // 周りの鹿は逃げる
+    for (const o of animals) if (o !== an && Math.hypot(o.x - an.x, o.y - an.y) < 45) o.flee();
+  }
+
+  // ------------------------------------------------------------ 演出
+  let msgTimer = 0;
+  function flash(text, cls = '') {
+    ui.msg.textContent = text;
+    ui.msg.className = 'show ' + cls;
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => (ui.msg.className = ''), 2200);
+  }
+  const pops = [];
+  function popup(world, text, cls) {
+    const el = document.createElement('div');
+    el.className = 'pop ' + (cls || '');
+    el.textContent = text;
+    ui.pops.appendChild(el);
+    pops.push({ el, world, t: 0 });
+  }
+  function updatePops(dt) {
+    for (let i = pops.length - 1; i >= 0; i--) {
+      const p = pops[i];
+      p.t += dt;
+      const s = p.world.clone().add(new V3(0, p.t * 1.2, 0)).project(camera);
+      p.el.style.transform = `translate(${(s.x + 1) / 2 * innerWidth}px, ${(1 - s.y) / 2 * innerHeight}px) translate(-50%, -50%)`;
+      p.el.style.opacity = s.z < 1 ? String(1 - smoothstep(1.4, 2.2, p.t)) : '0';
+      if (p.t > 2.2) { p.el.remove(); pops.splice(i, 1); }
+    }
+  }
+
+  // ------------------------------------------------------------ 景色
+  async function applyScenery(sc) {
+    scenery = sc;
+    const d = describe(sc);
+    ui.scene.textContent = d.line;
+    ui.sceneWind.textContent = d.wind;
+    ui.poem.textContent = d.poem;
+    await env.setScenery(sc);
+  }
+
+  // ------------------------------------------------------------ ラウンド
+  function startPos() {
+    for (let k = 0; k < 200; k++) {
+      const x = rand(-40, 40), y = rand(-40, 40);
+      if (sdf(x, y) > 18) return [x, y];
+    }
+    return [0, 0];
+  }
+  function clearRound() {
+    for (const a of animals) a.dispose();
+    animals.length = 0;
+    for (const A of flying) scene.remove(A.obj);
+    for (const s of stuck) scene.remove(s.obj);
+    flying.length = stuck.length = 0;
+    for (const p of pops) p.el.remove();
+    pops.length = 0;
+  }
+  function resetRound() {
+    clearRound();
+    elapsed = 0; timeLeft = ROUND_T; arrowsLeft = ARROWS; score = 0; shots = 0; hits = 0; reload = 0.4; longest = 0;
+    tally.stag = tally.doe = tally.horse = 0;
+    spawnT = 2.5;
+    horseAt = Math.random() < 0.7 ? rand(35, ROUND_T - 50) : -1;
+    horseDone = false;
+    const [x, y] = startPos();
+    player.pos.set(x, 0, -y);
+    player.vel.set(0, 0, 0);
+    // 一番遠い岸の方を向いて始める
+    player.yaw = Math.atan2(x, -y); // 池の中心へ向く
+    player.heading = player.yaw;
+    player.pitch = 3 * DEG;
+  }
+
+  function show(which) {
+    ui.title.classList.toggle('on', which === 'title');
+    ui.pause.classList.toggle('on', which === 'pause');
+    ui.result.classList.toggle('on', which === 'result');
+    ui.hud.classList.toggle('on', which === 'hud');
+  }
+
+  function setMode(m) {
+    mode = m;
+    document.body.classList.toggle('gameOn', m !== 'off');
+    document.body.classList.toggle('playing', m === 'play');
+    boat.visible = m !== 'off';
+    env.setControls(m === 'off');
+    if (m === 'title') { show('title'); ui.best.textContent = best ? `ベスト ${best.toLocaleString()} 点` : ''; }
+    else if (m === 'play') show('hud');
+    else if (m === 'paused') show('pause');
+    else if (m === 'result') show('result');
+    else show(null);
+    if (m !== 'play') sfx.stopAmbient();
+  }
+
+  async function startRound(newScenery = false) {
+    initAudio();
+    if (newScenery) await applyScenery(randomScenery(Math.random, scenery));
+    resetRound();
+    setMode('play');
+    requestLock();
+    flash(describe(scenery).line);
+  }
+
+  function endRound() {
+    setMode('result');
+    if (document.pointerLockElement) document.exitPointerLock();
+    const acc = shots ? Math.round((hits / shots) * 100) : 0;
+    const isBest = score > best;
+    if (isBest) { best = score; try { localStorage.setItem('mishaka_best', String(best)); } catch (e) { /* noop */ } }
+    ui.rScore.textContent = score.toLocaleString();
+    ui.rDetail.innerHTML =
+      `牡鹿 ${tally.stag} · 雌鹿 ${tally.doe} · <span class="gold">白馬 ${tally.horse}</span><br>` +
+      `命中率 ${acc}% (${hits}/${shots}) · 最長 ${Math.round(longest)} m`;
+    ui.rBest.textContent = isBest ? '自己ベスト更新！' : `ベスト ${best.toLocaleString()} 点`;
+    ui.rScene.textContent = describe(scenery).line;
+    if (isBest) sfx.chime();
+  }
+
+  // ------------------------------------------------------------ 入力 (ナスカ準拠)
+  let noLock = IS_TOUCH;
+  function requestLock() {
+    if (IS_TOUCH || noLock) return;
+    try {
+      const p = canvas.requestPointerLock();
+      if (p && p.catch) p.catch(() => { noLock = true; });
+    } catch (e) { noLock = true; }
+  }
+  document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement !== canvas && mode === 'play' && !noLock) setMode('paused');
+  });
+  document.addEventListener('pointerlockerror', () => { noLock = true; });
+
+  let dragging = false, dragMoved = 0;
+  canvas.addEventListener('mousedown', (e) => {
+    if (mode !== 'play') return;
+    initAudio();
+    if (e.button === 2) { player.zoomHeld = true; return; }
+    if (document.pointerLockElement === canvas) { if (e.button === 0) fire(); return; }
+    dragging = true; dragMoved = 0;
+    if (!noLock) requestLock();
+  });
+  canvas.addEventListener('contextmenu', (e) => { if (mode !== 'off') e.preventDefault(); });
+  addEventListener('mouseup', (e) => {
+    if (e.button === 2) player.zoomHeld = false;
+    if (dragging && dragMoved < 6 && noLock && document.pointerLockElement !== canvas && e.button === 0) fire();
+    dragging = false;
+  });
+  addEventListener('mousemove', (e) => {
+    if (mode !== 'play') return;
+    if (document.pointerLockElement === canvas || dragging) {
+      const k = SENS * (1 - player.zoom * 0.6);
+      player.yaw -= e.movementX * k;
+      player.pitch = clamp(player.pitch - e.movementY * k, PITCH_MIN, PITCH_MAX);
+      dragMoved += Math.abs(e.movementX) + Math.abs(e.movementY);
+    }
+  });
+  canvas.addEventListener('wheel', (e) => {
+    if (mode === 'play') player.pitch = clamp(player.pitch - Math.sign(e.deltaY) * 0.25 * DEG, PITCH_MIN, PITCH_MAX);
+  }, { passive: true });
+  addEventListener('keydown', (e) => {
+    if (mode === 'off') return;
+    keys[e.code] = true;
+    if (mode === 'play') {
+      if (e.code === 'Space') { e.preventDefault(); initAudio(); fire(); }
+      if (e.code === 'KeyZ' || e.code === 'KeyE') player.zoomHeld = true;
+      if (e.code.startsWith('Arrow')) e.preventDefault();
+      if (e.code === 'KeyP') { setMode('paused'); if (document.pointerLockElement) document.exitPointerLock(); }
+    }
+    if (e.code === 'KeyM') flash(toggleMute() ? '消音' : '音あり');
+  });
+  addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+    if (e.code === 'KeyZ' || e.code === 'KeyE') player.zoomHeld = false;
+  });
+  addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+  // タッチ: 左=移動スティック, 右=視点スワイプ, FIRE / ZOOM ボタン
+  const joy = { x: 0, y: 0, mag: 0, id: null, ox: 0, oy: 0 };
+  let lookId = null, lookX = 0, lookY = 0;
+  canvas.addEventListener('touchstart', (e) => {
+    if (mode !== 'play') return;
+    initAudio();
+    for (const t of e.changedTouches) {
+      if (t.clientX < innerWidth * 0.45 && joy.id === null) {
+        joy.id = t.identifier; joy.ox = t.clientX; joy.oy = t.clientY;
+        ui.joy.style.left = `${t.clientX}px`; ui.joy.style.top = `${t.clientY}px`; ui.joy.classList.add('on');
+      } else if (lookId === null) { lookId = t.identifier; lookX = t.clientX; lookY = t.clientY; }
+    }
+    e.preventDefault();
+  }, { passive: false });
+  canvas.addEventListener('touchmove', (e) => {
+    if (mode !== 'play') return;
+    for (const t of e.changedTouches) {
+      if (t.identifier === joy.id) {
+        let dx = (t.clientX - joy.ox) / 55, dy = (t.clientY - joy.oy) / 55;
+        const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+        joy.x = dx; joy.y = dy; joy.mag = Math.min(1, m);
+        ui.knob.style.transform = `translate(${dx * 40}px,${dy * 40}px)`;
+      } else if (t.identifier === lookId) {
+        const k = 1 - player.zoom * 0.6;
+        player.yaw -= (t.clientX - lookX) * 0.005 * k;
+        player.pitch = clamp(player.pitch - (t.clientY - lookY) * 0.004 * k, PITCH_MIN, PITCH_MAX);
+        lookX = t.clientX; lookY = t.clientY;
+      }
+    }
+    e.preventDefault();
+  }, { passive: false });
+  const endTouch = (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === joy.id) { joy.id = null; joy.x = joy.y = joy.mag = 0; ui.knob.style.transform = ''; ui.joy.classList.remove('on'); }
+      if (t.identifier === lookId) lookId = null;
+    }
+  };
+  canvas.addEventListener('touchend', endTouch);
+  canvas.addEventListener('touchcancel', endTouch);
+  ui.fireBtn.addEventListener('touchstart', (e) => { e.preventDefault(); initAudio(); fire(); }, { passive: false });
+  ui.fireBtn.addEventListener('click', () => fire());
+  ui.zoomBtn.addEventListener('touchstart', (e) => { e.preventDefault(); player.zoomHeld = !player.zoomHeld; ui.zoomBtn.classList.toggle('on', player.zoomHeld); }, { passive: false });
+
+  if (IS_TOUCH) document.body.classList.add('touch');
+  addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
+
+  // ボタン
+  ui.start.onclick = () => startRound(false);
+  ui.reroll.onclick = async () => {
+    ui.reroll.disabled = true;
+    await applyScenery(randomScenery(Math.random, scenery));
+    ui.reroll.disabled = false;
+  };
+  ui.viewer.onclick = () => setMode('off');
+  ui.backToGame.onclick = () => setMode('title');
+  ui.resume.onclick = () => { setMode('play'); requestLock(); };
+  ui.quit.onclick = () => { clearRound(); setMode('title'); };
+  ui.again.onclick = () => startRound(true);
+  ui.toTitle.onclick = async () => { clearRound(); setMode('title'); };
+
+  // ------------------------------------------------------------ 更新
+  let drawAmt = 1;
+  const fwd = new V3(), right = new V3(), tgt = new V3();
+  let sunT = 0, paddleT = 0;
+
+  function updateBoat(dt) {
+    const kTurn = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0);
+    const kPitch = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
+    player.yaw += kTurn * 1.2 * dt;
+    player.pitch = clamp(player.pitch + kPitch * 0.12 * dt, PITCH_MIN, PITCH_MAX);
+    let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x;
+    let mz = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - joy.y;
+    const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+    const sprint = keys.ShiftLeft || keys.ShiftRight || joy.mag > 0.92;
+    const vmax = sprint ? 4.2 : 2.3;
+    fwd.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+    right.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+    tgt.set(0, 0, 0).addScaledVector(fwd, mz * vmax).addScaledVector(right, mx * vmax * 0.7);
+    // 舟は惰性で滑る
+    player.vel.lerp(tgt, Math.min(1, dt * (ml > 0 ? 1.3 : 0.45)));
+    // 風に少し流される
+    player.vel.x += Math.cos(scenery.windDir) * scenery.wind * 0.06 * dt;
+    player.vel.z += Math.sin(scenery.windDir) * scenery.wind * 0.06 * dt;
+    const nx = player.pos.x + player.vel.x * dt, nz = player.pos.z + player.vel.z * dt;
+    const s = sdf(nx, -nz);
+    const MARGIN = 3.2;
+    if (s < MARGIN) {
+      // 岸に当たったら押し戻して滑らせる
+      const [gx, gy] = sdfGrad(nx, -nz);
+      const gz = -gy;
+      const vn = player.vel.x * gx + player.vel.z * gz;
+      if (vn < 0) { player.vel.x -= vn * gx * 1.3; player.vel.z -= vn * gz * 1.3; }
+      player.pos.x = nx + gx * (MARGIN - s);
+      player.pos.z = nz + gz * (MARGIN - s);
+    } else {
+      player.pos.x = nx; player.pos.z = nz;
+    }
+    const sp = player.vel.length();
+    if (sp > 0.3) {
+      // 舳先を進行方向へ
+      const want = Math.atan2(-player.vel.x, -player.vel.z);
+      let dh = want - player.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+      if (Math.abs(dh) > Math.PI / 2) dh = Math.atan2(Math.sin(dh + Math.PI), Math.cos(dh + Math.PI));
+      player.heading += dh * Math.min(1, dt * 1.2);
+      paddleT -= dt;
+      if (ml > 0 && paddleT <= 0) { sfx.paddle(); paddleT = sprint ? 0.7 : 1.1; }
+    }
+    return sp;
+  }
+
+  function placeCamera(dt, sp) {
+    const t = clock;
+    const w = 0.4 + scenery.wind * 2.5;
+    const bob = Math.sin(t * 1.4) * 0.025 * w + Math.sin(t * 2.3 + 1) * 0.012 * w;
+    const roll = Math.sin(t * 1.1) * 0.012 * w + sp * 0.004 * Math.sin(t * 3);
+    const pitchB = Math.sin(t * 0.9 + 2) * 0.008 * w;
+    boat.position.set(player.pos.x, bob - 0.12, player.pos.z);
+    boat.rotation.set(pitchB, player.heading, roll, 'YXZ');
+    // 艫 (後部座席) に座っている
+    const back = 0.9;
+    const cx = player.pos.x + Math.sin(player.heading) * back;
+    const cz = player.pos.z + Math.cos(player.heading) * back;
+    camera.position.set(cx, EYE + bob, cz);
+    const f = new V3(-Math.sin(player.yaw) * Math.cos(player.pitch), Math.sin(player.pitch), -Math.cos(player.yaw) * Math.cos(player.pitch));
+    camera.up.set(0, 1, 0);
+    camera.lookAt(camera.position.clone().add(f));
+    camera.rotateZ(roll * 0.6);
+    player.zoom += ((player.zoomHeld ? 1 : 0) - player.zoom) * Math.min(1, dt * 8);
+    const fov = 60 - player.zoom * 36;
+    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  }
+
+  // 照準線上の距離 (地形・水面・動物)
+  const ray = { d: 0, what: null };
+  function rangeFind() {
+    const o = camera.position, dir = new V3();
+    camera.getWorldDirection(dir);
+    ray.d = 0; ray.what = null;
+    // 動物
+    let bestT = Infinity;
+    for (const a of animals) {
+      if (a.state === 'gone' || a.alpha < 0.3) continue;
+      for (const sp of a.spheres) {
+        const oc = _ac.subVectors(sp.c, o);
+        const t = oc.dot(dir);
+        if (t < 0) continue;
+        const r = sp.r * 1.4;
+        if (oc.lengthSq() - t * t < r * r && t < bestT) { bestT = t; ray.what = a; }
+      }
+    }
+    for (let t = 2; t < 400; t += t < 60 ? 1 : 2.5) {
+      const x = o.x + dir.x * t, y = o.y + dir.y * t, z = o.z + dir.z * t;
+      const g = Math.max(ground(x, -z), 0);
+      if (y <= g) { if (t < bestT) { bestT = t; ray.what = null; } break; }
+    }
+    ray.d = bestT;
+  }
+
+  function update(dt) {
+    clock += dt;
+    if (mode === 'off') return;
+    // 景色はゆっくり移ろう (日が動き、風が息をする)
+    sunT += dt;
+    if (mode === 'play') {
+      scenery.hour = Math.min(scenery.hour + dt / 600, 17.6);
+      if (sunT > 0.5) { sunT = 0; env.setTime(scenery.hour); }
+    }
+    const gust = 1 + 0.35 * Math.sin(clock * 0.21) * Math.sin(clock * 0.53 + 1);
+    env.setWind(scenery.wind * gust);
+
+    let sp = 0;
+    if (mode === 'play') {
+      elapsed += dt;
+      timeLeft = Math.max(0, ROUND_T - elapsed);
+      reload = Math.max(0, reload - dt);
+      sp = updateBoat(dt);
+      // 出現
+      spawnT -= dt;
+      const live = animals.filter((a) => a.state !== 'gone' && a.state !== 'flee' && a.state !== 'hit').length;
+      const maxLive = Math.min(2 + Math.floor(elapsed / 50), 4);
+      if ((spawnT <= 0 && live < maxLive) || live === 0 && spawnT < 3) {
+        const r = Math.random();
+        const kind = r < 0.42 ? 'stag' : 'doe';
+        const a = spawn(kind);
+        // 雌鹿は群れで現れることも
+        if (a && kind === 'doe' && Math.random() < 0.45) {
+          const near = shoreSpots.concat(roadSpots).filter((s) => s !== a.spot && Math.hypot(s.x - a.spot.x, s.y - a.spot.y) < 14);
+          if (near.length) spawn(Math.random() < 0.3 ? 'stag' : 'doe', near[Math.floor(Math.random() * near.length)]);
+        }
+        spawnT = rand(5, 11);
+      }
+      if (!horseDone && horseAt > 0 && elapsed > horseAt) {
+        horseDone = true;
+        if (!spawn('horse')) { horseAt = elapsed + 5; horseDone = false; }
+      }
+      if (timeLeft <= 0 || (arrowsLeft === 0 && flying.length === 0 && reload <= 0)) endRound();
+    } else if (mode === 'title') {
+      player.yaw += dt * 0.05;
+      player.pitch += (2 * DEG - player.pitch) * dt;
+    }
+    for (const a of animals) a.update(dt);
+    for (let i = animals.length - 1; i >= 0; i--) if (animals[i].state === 'gone') { animals[i].dispose(); animals.splice(i, 1); }
+    updateArrows(dt);
+    updatePops(dt);
+    placeCamera(dt, sp);
+    // 弓: 矢を番えて引く
+    if (mode === 'play') {
+      const k = 1 - reload / RELOAD_T;
+      const arrowOn = arrowsLeft > 0 && k > 0.25;
+      if (reload > 0 && k > 0.25 && k - dt / RELOAD_T <= 0.25) sfx.nock();
+      drawAmt = arrowOn ? smoothstep(0.35, 0.95, k) : 0;
+      viewBow.set(drawAmt, arrowOn && drawAmt > 0.12, dt);
+      viewBow.root.position.set(0, Math.sin(clock * 1.6) * 0.004, 0);
+      sfx.ambient(scenery.wind * gust);
+      rangeFind();
+    }
+    vmCam.fov = 60;
+    vmCam.aspect = camera.aspect;
+    vmCam.updateProjectionMatrix();
+    drawHUD();
+  }
+
+  // ------------------------------------------------------------ HUD
+  const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  const DIRS = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'];
+  function azimuth() { let a = (-player.yaw / DEG) % 360; if (a < 0) a += 360; return a; }
+
+  function drawHUD() {
+    const dpr = Math.min(devicePixelRatio, 2);
+    const W = innerWidth, H = innerHeight;
+    if (ui.canvas.width !== Math.round(W * dpr)) { ui.canvas.width = Math.round(W * dpr); ui.canvas.height = Math.round(H * dpr); }
+    hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    hctx.clearRect(0, 0, W, H);
+    if (mode !== 'play') return;
+    ui.score.textContent = score.toLocaleString();
+    ui.time.textContent = fmt(timeLeft);
+    ui.time.classList.toggle('low', timeLeft < 20);
+    ui.arrows.textContent = `${arrowsLeft}`;
+    ui.elev.textContent = `${player.pitch >= 0 ? '+' : ''}${(player.pitch / DEG).toFixed(1)}°`;
+    const az = azimuth();
+    ui.az.textContent = `${az.toFixed(0).padStart(3, '0')}° ${DIRS[Math.round(az / 45) % 8]}`;
+    ui.dist.textContent = ray.d < 400 ? `${Math.round(ray.d)} m${ray.what ? ' ' + NAMES[ray.what.kind] : ''}` : '— m';
+    ui.dist.classList.toggle('on', !!ray.what);
+    ui.reload.style.width = `${(1 - reload / RELOAD_T) * 100}%`;
+    ui.reload.parentElement.classList.toggle('ready', reload <= 0 && arrowsLeft > 0);
+    // 風: 画面上の向き
+    const wx = Math.cos(scenery.windDir), wz = Math.sin(scenery.windDir);
+    const lx = wx * Math.cos(player.yaw) - wz * Math.sin(player.yaw);
+    const lz = wx * Math.sin(player.yaw) + wz * Math.cos(player.yaw);
+    ui.windArrow.style.transform = `rotate(${Math.atan2(lx, -lz)}rad)`;
+    ui.wind.textContent = scenery.wind < 0.07 ? '無風' : `${(scenery.wind * 6).toFixed(1)} m/s`;
+
+    // 照準と照準器のピン (距離ごとの落下を補正する仰角)
+    const cx = W / 2, cy = H / 2;
+    const tanH = Math.tan((camera.fov * DEG) / 2);
+    hctx.lineWidth = 1.5;
+    hctx.strokeStyle = ray.what ? 'rgba(255,214,120,0.95)' : 'rgba(255,255,255,0.85)';
+    hctx.beginPath(); hctx.arc(cx, cy, 9, 0, Math.PI * 2); hctx.stroke();
+    hctx.beginPath();
+    hctx.moveTo(cx - 20, cy); hctx.lineTo(cx - 12, cy);
+    hctx.moveTo(cx + 12, cy); hctx.lineTo(cx + 20, cy);
+    hctx.moveTo(cx, cy - 20); hctx.lineTo(cx, cy - 12);
+    hctx.stroke();
+    hctx.fillStyle = hctx.strokeStyle;
+    hctx.fillRect(cx - 1, cy - 1, 2, 2);
+    hctx.font = '11px system-ui, sans-serif';
+    hctx.textBaseline = 'middle';
+    for (const d of PINS) {
+      const th = 0.5 * Math.asin(Math.min(1, (G * d) / (ARROW_V * ARROW_V)));
+      const y = cy + (Math.tan(th) / tanH) * (H / 2);
+      if (y > H - 40) break;
+      hctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      hctx.beginPath(); hctx.moveTo(cx - 7, y); hctx.lineTo(cx + 7, y); hctx.stroke();
+      hctx.fillStyle = 'rgba(255,255,255,0.75)';
+      hctx.fillText(`${d}`, cx + 11, y);
+    }
+    // 画面外の獲物を示す印
+    for (const a of animals) {
+      if (a.state === 'gone' || a.state === 'hit' || a.alpha < 0.3) continue;
+      const p = a.q.root.position.clone().add(new V3(0, 1.4, 0)).project(camera);
+      let x = p.x, y = p.y;
+      const behind = p.z > 1;
+      if (behind) { x = -x; y = -y; }
+      if (!behind && Math.abs(x) < 0.95 && Math.abs(y) < 0.9) continue;
+      const ang = Math.atan2(y, x);
+      const m = Math.max(Math.abs(Math.cos(ang)) / 0.92, Math.abs(Math.sin(ang)) / 0.82);
+      const sx = (Math.cos(ang) / m + 1) / 2 * W, sy = (1 - Math.sin(ang) / m) / 2 * H;
+      hctx.save();
+      hctx.translate(sx, sy);
+      hctx.rotate(-ang);
+      hctx.fillStyle = a.kind === 'horse' ? 'rgba(255,215,110,0.95)' : 'rgba(255,255,255,0.7)';
+      hctx.beginPath(); hctx.moveTo(10, 0); hctx.lineTo(-6, -7); hctx.lineTo(-6, 7); hctx.fill();
+      hctx.restore();
+    }
+    drawRadar(W, H);
+  }
+
+  const pondPath = T.meta.pond;
+  const roadPath = T.meta.road.filter((p) => Math.hypot(p[0], p[1]) < 400);
+  function drawRadar(W, H) {
+    const R = IS_TOUCH ? 48 : 62, range = 150;
+    const rx = IS_TOUCH ? W - R - 14 : W - R - 20, ry = IS_TOUCH ? R + 70 : H - R - 20;
+    hctx.save();
+    hctx.fillStyle = 'rgba(10,18,16,0.5)';
+    hctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    hctx.lineWidth = 1;
+    hctx.beginPath(); hctx.arc(rx, ry, R, 0, Math.PI * 2); hctx.fill(); hctx.stroke();
+    hctx.beginPath(); hctx.arc(rx, ry, R, 0, Math.PI * 2); hctx.clip();
+    const c = Math.cos(player.yaw), s = Math.sin(player.yaw);
+    const px = camera.position.x, pz = camera.position.z;
+    const toR = (x, yN) => {
+      const dx = x - px, dz = -yN - pz;
+      const lx = dx * c - dz * s, lz = dx * s + dz * c;
+      return [rx + (lx / range) * R, ry + (lz / range) * R];
+    };
+    hctx.fillStyle = 'rgba(70,120,130,0.55)';
+    hctx.beginPath();
+    pondPath.forEach((p, i) => { const [x, y] = toR(p[0], p[1]); i ? hctx.lineTo(x, y) : hctx.moveTo(x, y); });
+    hctx.closePath(); hctx.fill();
+    hctx.strokeStyle = 'rgba(200,200,200,0.5)';
+    hctx.lineWidth = 2;
+    hctx.beginPath();
+    roadPath.forEach((p, i) => { const [x, y] = toR(p[0], p[1]); i ? hctx.lineTo(x, y) : hctx.moveTo(x, y); });
+    hctx.stroke();
+    hctx.fillStyle = 'rgba(255,255,255,0.08)';
+    hctx.beginPath(); hctx.moveTo(rx, ry); hctx.arc(rx, ry, R, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5); hctx.closePath(); hctx.fill();
+    for (const a of animals) {
+      if (a.state === 'gone' || a.alpha < 0.2) continue;
+      const [x, y] = toR(a.x, a.y);
+      hctx.fillStyle = a.kind === 'horse' ? '#ffd76e' : a.state === 'flee' ? 'rgba(255,140,110,0.8)' : '#f3e6d0';
+      hctx.beginPath(); hctx.arc(x, y, a.kind === 'horse' ? 3.6 : 2.6, 0, Math.PI * 2); hctx.fill();
+    }
+    hctx.restore();
+    hctx.fillStyle = '#fff';
+    hctx.beginPath(); hctx.moveTo(rx, ry - 5); hctx.lineTo(rx - 4, ry + 4); hctx.lineTo(rx + 4, ry + 4); hctx.fill();
+    const nx = rx + s * (R - 9), ny = ry - c * (R - 9);
+    hctx.font = 'bold 11px system-ui, sans-serif';
+    hctx.textAlign = 'center';
+    hctx.fillStyle = '#ff9a7a';
+    hctx.fillText('N', nx, ny);
+    hctx.textAlign = 'left';
+  }
+
+  function renderOverlay() {
+    if (mode !== 'play' && mode !== 'paused') return;
+    renderer.autoClear = false;
+    renderer.clearDepth();
+    vmHemi.intensity = env.light().hemi * 0.9;
+    vmSun.intensity = env.light().sun * 0.5;
+    vmSun.color.copy(env.light().sunColor);
+    renderer.render(vmScene, vmCam);
+    renderer.autoClear = true;
+  }
+
+  // ------------------------------------------------------------ 起動
+  async function boot() {
+    await applyScenery(scenery);
+    const [x, y] = startPos();
+    player.pos.set(x, 0, -y);
+    player.yaw = Math.atan2(x, -y);
+    player.heading = player.yaw;
+    setMode('title');
+  }
+
+  // 検証用
+  window.__game = {
+    start: (sc) => { if (sc) scenery = Object.assign(randomScenery(), sc); resetRound(); setMode('play'); },
+    scenery: async (sc) => applyScenery(Object.assign(randomScenery(), sc)),
+    spawn: (kind, i) => spawn(kind, i != null ? shoreSpots[i % shoreSpots.length] : undefined),
+    spots: () => ({ shore: shoreSpots.length, road: roadSpots.length }),
+    aim(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },
+    aimAt(a, extraPitch = 0) {
+      const dx = a.x - camera.position.x, dz = -a.y - camera.position.z;
+      player.yaw = Math.atan2(-dx, -dz);
+      const d = Math.hypot(dx, dz);
+      const dh = a.spheres[0] ? a.spheres[0].c.y - camera.position.y : 0;
+      player.pitch = 0.5 * Math.asin(Math.min(1, (G * d) / ARROW_V ** 2)) + Math.atan2(dh, d) + extraPitch;
+    },
+    fire: () => { reload = 0; fire(); },
+    step: (dt = 1 / 30, n = 1) => { for (let i = 0; i < n; i++) update(dt); },
+    get animals() { return animals; },
+    get flying() { return flying; },
+    get stuck() { return stuck; },
+    get player() { return player; },
+    get score() { return score; },
+    setMode,
+    endRound,
+  };
+
+  return { boot, update, renderOverlay, get mode() { return mode; }, setMode };
+}

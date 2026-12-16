@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-  <title>御射鹿池 3D — Mishaka-ike</title>
-  <meta name="description" content="長野県茅野市・奥蓼科の御射鹿池を実際の標高データから3Dで再現したWebビューア" />
+  <title>御射鹿 — 舟から射る | 御射鹿池 3D</title>
+  <meta name="description" content="長野県茅野市・奥蓼科の御射鹿池を3Dで再現。舟の上から岸辺に現れる鹿や白馬を弓で射るWebゲーム。季節・時間・靄・さざ波は毎回変わります。" />
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">
     {
@@ -22,6 +22,68 @@
     <div class="title">御射鹿池</div>
     <div class="sub">MISHAKA-IKE · 奥蓼科</div>
     <div id="progress">地形データを読み込み中…</div>
+  </div>
+
+
+  <!-- ゲーム -->
+  <canvas id="gCanvas"></canvas>
+  <div id="gPops"></div>
+  <div id="game">
+    <section id="gTitle" class="card">
+      <div class="gt">御射鹿</div>
+      <div class="gs">MISHAKA · 舟から射る</div>
+      <p class="lead">御射鹿池に浮かぶ小舟から、岸辺や道に姿を見せる鹿を弓で射よ。<br />霧の向こうに現れる<b class="gold">白馬</b>は遠く、警戒心が強い ── 射止めれば大きな誉れ。</p>
+      <div class="today">
+        <div class="lbl">今日の景色</div>
+        <div id="gScene"></div>
+        <div id="gSceneWind"></div>
+        <div id="gPoem"></div>
+      </div>
+      <div class="btns">
+        <button id="gStart" class="primary">舟を出す</button>
+        <button id="gReroll">景色を変える</button>
+        <button id="gViewer">風景だけ見る</button>
+      </div>
+      <div id="gBest"></div>
+      <div class="howto">
+        <span class="pc">クリックで視点固定 · マウス: 狙う · クリック/Space: 射る · ホイール/↑↓: 仰角の微調整 · 右ボタン/Z: 遠見 · WASD: 漕ぐ (Shift: 力漕) · P: 一時停止 · M: 消音</span>
+        <span class="touch">左を押して漕ぐ · 右をなぞって狙う · 射 ボタンで放つ · 遠 で遠見</span>
+        <br />照準の下の目盛り (25〜125) は距離ごとの狙い位置。矢は落ち、風に流される。
+      </div>
+    </section>
+
+    <section id="gHud">
+      <div class="bar">
+        <div><span class="k">得点</span><b id="gScore">0</b></div>
+        <div><span class="k">残り</span><b id="gTime">3:00</b></div>
+        <div><span class="k">矢</span><b id="gArrows">24</b></div>
+      </div>
+      <div class="aim">
+        <div><span class="k">仰角</span><b id="gElev">+3.0°</b></div>
+        <div><span class="k">方位</span><b id="gAz">000°</b></div>
+        <div><span class="k">距離</span><b id="gDist">— m</b></div>
+        <div class="windBox"><span class="k">風</span><i id="gWindArrow">↑</i><b id="gWind">—</b></div>
+      </div>
+      <div class="reload"><div id="gReload"></div></div>
+      <div id="gMsg"></div>
+      <div id="joy"><div id="knob"></div></div>
+      <button id="fireBtn">射</button>
+      <button id="zoomBtn">遠</button>
+    </section>
+
+    <section id="gPause" class="card small">
+      <div class="gt2">一時停止</div>
+      <div class="btns"><button id="gResume" class="primary">再開</button><button id="gQuit">やめる</button></div>
+    </section>
+
+    <section id="gResult" class="card">
+      <div class="gs">結果</div>
+      <div class="big"><b id="rScore">0</b> 点</div>
+      <div id="rDetail"></div>
+      <div id="rBest"></div>
+      <div class="today"><div class="lbl">この日の景色</div><div id="rScene"></div></div>
+      <div class="btns"><button id="gAgain" class="primary">もう一度 (景色が変わる)</button><button id="gToTitle">タイトルへ</button></div>
+    </section>
   </div>
 
   <header id="hud">
@@ -60,6 +122,9 @@
         <button data-view="bird">鳥瞰</button>
         <button data-view="wide">広域</button>
       </div>
+    </div>
+    <div class="row">
+      <button id="backToGame" class="wide">🏹 ゲームに戻る</button>
     </div>
     <div class="row">
       <button id="walk" class="wide">🚶 歩いて散策 (WASD)</button>
