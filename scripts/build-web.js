@@ -6,7 +6,7 @@ const root = path.join(__dirname, '..');
 const out = path.join(root, 'www');
 fs.rmSync(out, { recursive: true, force: true });
 // ゲームに必要なものだけ（tools/ や docs/、地形の元データ作成用のファイルは入れない）
-for (const item of ['index.html', 'style.css', 'src', 'vendor', 'data']) {
+for (const item of ['index.html', 'style.css', 'favicon.png', 'src', 'vendor', 'data']) {
   const src = path.join(root, item);
   if (fs.existsSync(src)) fs.cpSync(src, path.join(out, item), { recursive: true });
 }

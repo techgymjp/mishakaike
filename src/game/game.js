@@ -1650,8 +1650,10 @@ export function createGame({ scene, camera, renderer, T, env }) {
     const k = thirdPerson ? smoothstep(0.15, 0.85, player.zoom) : 1;
     const right = _ab.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
     // 斜め後ろ (右後ろ 約 23°・少し引いて全身を入れる) から: 弓手・引き手・羽の形がよく見える
-    camera.position.copy(eyeW).addScaledVector(f, -3.4 * (1 - k)).addScaledVector(right, 1.45 * (1 - k));
-    camera.position.y += 0.45 * (1 - k);
+    // 横長の画面は右斜め後ろから。縦長の画面は幅が狭いので、真後ろ寄りに少し引いて天狗の全身を入れる
+    const wide = clamp((camera.aspect - 0.55) / (1.3 - 0.55), 0, 1);
+    camera.position.copy(eyeW).addScaledVector(f, -(5.2 - 1.8 * wide) * (1 - k)).addScaledVector(right, (0.1 + 1.35 * wide) * (1 - k));
+    camera.position.y += (0.95 - 0.5 * wide) * (1 - k);
     camera.position.y = Math.max(camera.position.y, 0.45);
     camera.up.set(0, 1, 0);
     camera.lookAt(_ac.copy(eyeW).addScaledVector(f, aimD));

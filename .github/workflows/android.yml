@@ -5,6 +5,7 @@ on:
     paths:
       - 'index.html'
       - 'style.css'
+      - 'favicon.png'
       - 'src/**'
       - 'vendor/**'
       - 'data/**'

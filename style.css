@@ -131,7 +131,7 @@ body.touch #fireBtn { display: block; right: 18px; bottom: 18px; width: 86px; he
 body.touch #fireBtn.down { transform: translateY(3px); box-shadow: 0 1px 0 #6d1a0d; }
 body.touch #zoomBtn { display: block; right: 34px; bottom: 120px; width: 54px; height: 54px; padding: 0 !important; font-size: 20px !important; }
 #zoomBtn.on { background: #3f8c76 !important; }
-body.touch #viewBtn { display: block; right: 124px; top: 14px; width: 48px; height: 48px; padding: 0 !important; font-size: 13px !important; font-family: sans-serif !important;
+body.touch #viewBtn { display: block; right: 38px; top: 176px; width: 48px; height: 48px; padding: 0 !important; font-size: 13px !important; font-family: sans-serif !important;
   background: rgba(10,18,16,0.55) !important; color: #fff !important; border: 1px solid rgba(255,255,255,0.35) !important; opacity: 1 !important; }
 body.touch #gHud .aim { bottom: auto; top: 56px; left: 10px; padding: 6px 10px; }
 
@@ -204,3 +204,26 @@ body.native #game .keys tr > :nth-child(2) { display: none; }
 /* 日本語・中国語以外の題字 (Divine Archer など) は長いので字間を詰めて 1 行に。収まらなければ game.js が文字を小さくする */
 #game .gt { white-space: nowrap; }
 html:not([lang="ja"]):not([lang^="zh"]) #game .gt { font-size: 46px; letter-spacing: 0.14em; padding-left: 0.14em; }
+
+/* ---- スマホの縦画面・低い画面 */
+#gHud .bar { white-space: nowrap; }
+@media (max-width: 480px) {
+  #gHud .bar { gap: 12px; padding: 5px 12px; top: 8px; }
+  #gHud .bar b { font-size: 16px; }
+  #gHud .k { margin-right: 4px; }
+  body.touch #gHud .aim { top: 50px; }
+}
+@media (orientation: portrait) {
+  /* 照準スティックは SHOT と遠見ボタンの上へ (移動スティックと重ならない) */
+  #aimJoy { left: calc(100% - 92px); top: calc(100% - 270px); }
+}
+/* 結果画面: 低い画面では「この日の景色」を省き、余白を詰めて「もう一度」「タイトルへ」まで収める */
+@media (max-height: 600px) {
+  #game .card { padding: 14px 20px; }
+  #gResult .today { display: none; }
+  #game .big b { font-size: 40px; }
+  #gResult .gs { margin: 0 0 6px; }
+  #rDetail { font-size: 13px; line-height: 1.6; }
+  #game .share { margin-top: 8px; }
+  #game .btns { margin-top: 10px; }
+}
