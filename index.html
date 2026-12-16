@@ -20,7 +20,7 @@
 
   <div id="loading">
     <div class="title">御射鹿池</div>
-    <div class="sub">MISHAKA-IKE · 奥蓼科</div>
+    <div class="sub" data-i18n="load.place">MISHAKA-IKE · 奥蓼科</div>
     <div id="progress">地形データを読み込み中…</div>
   </div>
 
@@ -32,87 +32,95 @@
   <div id="gBanner"></div>
   <div id="game">
     <section id="gTitle" class="card">
-      <div class="gt">御射鹿</div>
-      <div class="gs">MISHAKA · 舟から射る</div>
+      <div class="gt" data-i18n="title.name">御射鹿</div>
+      <div class="gs" data-i18n="title.sub">MISHAKA · 舟から射る</div>
       <div class="today">
         <div id="gScene"></div>
         <div id="gSceneWind"></div>
         <div id="gPoem"></div>
       </div>
       <div class="btns">
-        <button id="gStart" class="primary">舟を出す</button>
-        <button id="gHowBtn">遊び方</button>
+        <button id="gStart" class="primary" data-i18n="title.start">舟を出す</button>
+        <button id="gHowBtn" data-i18n="title.how">遊び方</button>
       </div>
       <div class="btns sub">
         <button id="gBgm">♪ BGM 入</button>
+        <label class="langSel">🌐 <select id="gLang" aria-label="Language"></select></label>
       </div>
       <div id="gBest"></div>
     </section>
 
     <section id="gHelp" class="card help">
-      <div class="gt2">遊び方</div>
-      <h3>言い伝え</h3>
-      <p>御射鹿池は、神が鹿を射たという言い伝えの残る池。あなたは天狗となって池に小舟を浮かべ、山や道から降りてくる鹿を弓で射る。持ち時間は 3 分、矢は尽きない。仕留めればすぐ次の鹿が降りてくるので、手早く射るほど数を稼げる。</p>
-      <h3>獲物</h3>
+      <div class="gt2" data-i18n="help.title">遊び方</div>
+      <h3 data-i18n="help.legendH">言い伝え</h3>
+      <p data-i18n-html="help.legend">御射鹿池は、神が鹿を射たという言い伝えの残る池。あなたは天狗となって池に小舟を浮かべ、山や道から降りてくる鹿を弓で射る。持ち時間は 3 分、矢は尽きない。仕留めればすぐ次の鹿が降りてくるので、手早く射るほど数を稼げる。</p>
+      <h3 data-i18n="help.preyH">獲物</h3>
       <ul>
-        <li><b>牡鹿・牝鹿</b>: 山の斜面や県道を降りてきて、水際を歩いて草を食み、また山や道へ去る。舟が近づいたり矢が近くに落ちたりすると、驚いて駆け去る。</li>
-        <li><b class="gold">白馬</b>: 一度だけ岸辺に現れる。射止めれば大きな誉れ。ただし光を溜めて舟を狙ってくる。光の筋が見えたら、舟を動かしてかわすこと。当たると天狗は池へ転げ落ち、そこで終わり。</li>
-        <li>頭に当てると 1.5 倍。遠いほど点が上がる。</li>
+        <li data-i18n-html="help.deer"><b>牡鹿・牝鹿</b>: 山の斜面や県道を降りてきて、水際を歩いて草を食み、また山や道へ去る。舟が近づいたり矢が近くに落ちたりすると、驚いて駆け去る。</li>
+        <li data-i18n-html="help.horse"><b class="gold">白馬</b>: 一度だけ岸辺に現れる。射止めれば大きな誉れ。ただし光を溜めて舟を狙ってくる。光の筋が見えたら、舟を動かしてかわすこと。当たると天狗は池へ転げ落ち、そこで終わり。</li>
+        <li data-i18n-html="help.head">頭に当てると 1.5 倍。遠いほど点が上がる。</li>
       </ul>
-      <h3>狙い方</h3>
+      <h3 data-i18n="help.aimH">狙い方</h3>
       <ul>
-        <li>照準の○に獲物を重ねて放てば、その距離まで届く。矢の落ちる分と風に流される分は、天狗が自然に見込んで引く。</li>
-        <li>SHOT を押すと弓を引き絞り、約 1 秒後に放つ。狙いは押した瞬間の○の位置 (赤い輪で示す) に決まり、輪が締まると矢が離れる。</li>
-        <li>歩いている獲物は、矢が届くまでに動く。進む先を狙う。</li>
-        <li>照準を獲物に合わせると距離が出る。遠見でよく見て狙う。</li>
+        <li data-i18n-html="help.aim1">照準の○に獲物を重ねて放てば、その距離まで届く。矢の落ちる分と風に流される分は、天狗が自然に見込んで引く。</li>
+        <li data-i18n-html="help.aim2">SHOT を押すと弓を引き絞り、約 1 秒後に放つ。狙いは押した瞬間の○の位置 (赤い輪で示す) に決まり、輪が締まると矢が離れる。</li>
+        <li data-i18n-html="help.aim3">歩いている獲物は、矢が届くまでに動く。進む先を狙う。</li>
+        <li data-i18n-html="help.aim4">照準を獲物に合わせると距離が出る。遠見でよく見て狙う。</li>
       </ul>
-      <h3>操作</h3>
+      <h3 data-i18n="help.ctrlH">操作</h3>
       <table class="keys">
-        <tr><th></th><th>パソコン</th><th>スマートフォン</th></tr>
-        <tr><td>狙う</td><td>マウス (クリックで視点固定)</td><td>右スティック</td></tr>
-        <tr><td>射る</td><td>クリック / Space</td><td>SHOT</td></tr>
-        <tr><td>漕ぐ</td><td>W S: 前後 · A D: 左右 (Shift: 力漕)</td><td>左スティック</td></tr>
-        <tr><td>仰角の微調整</td><td>ホイール / ↑ ↓</td><td>—</td></tr>
-        <tr><td>遠見</td><td>右ボタン / Z</td><td>遠</td></tr>
-        <tr><td>視点 (後ろ / 目)</td><td>V</td><td>視点</td></tr>
-        <tr><td>一時停止 · 消音 · BGM</td><td>P · M · B</td><td>—</td></tr>
+        <tr><th></th><th data-i18n="help.pc">パソコン</th><th data-i18n="help.phone">スマートフォン</th></tr>
+        <tr><td data-i18n="help.aim">狙う</td><td data-i18n="help.aimPC">マウス (クリックで視点固定)</td><td data-i18n="help.rightStick">右スティック</td></tr>
+        <tr><td data-i18n="help.shoot">射る</td><td data-i18n="help.shootPC">クリック / Space</td><td>SHOT</td></tr>
+        <tr><td data-i18n="help.row">漕ぐ</td><td data-i18n="help.rowPC">W S: 前後 · A D: 左右 (Shift: 力漕)</td><td data-i18n="help.leftStick">左スティック</td></tr>
+        <tr><td data-i18n="help.pitch">仰角の微調整</td><td data-i18n="help.pitchPC">ホイール / ↑ ↓</td><td>—</td></tr>
+        <tr><td data-i18n="help.zoom">遠見</td><td data-i18n="help.zoomPC">右ボタン / Z</td><td data-i18n="hud.zoomBtn">遠</td></tr>
+        <tr><td data-i18n="help.view">視点 (後ろ / 目)</td><td>V</td><td data-i18n="hud.viewBtn">視点</td></tr>
+        <tr><td data-i18n="help.misc">一時停止 · 消音 · BGM</td><td>P · M · B</td><td>—</td></tr>
       </table>
-      <div class="btns"><button id="gHelpBack" class="primary">戻る</button></div>
+      <div class="btns"><button id="gHelpBack" class="primary" data-i18n="help.back">戻る</button></div>
     </section>
 
     <section id="gHud">
       <div class="bar">
-        <div><span class="k">得点</span><b id="gScore">0</b></div>
-        <div><span class="k">残り</span><b id="gTime">3:00</b></div>
-        <div><span class="k">仕留め</span><b id="gArrows">0</b></div>
+        <div><span class="k" data-i18n="hud.score">得点</span><b id="gScore">0</b></div>
+        <div><span class="k" data-i18n="hud.time">残り</span><b id="gTime">3:00</b></div>
+        <div><span class="k" data-i18n="hud.kills">仕留め</span><b id="gArrows">0</b></div>
       </div>
       <div class="aim">
-        <div><span class="k">仰角</span><b id="gElev">+3.0°</b></div>
-        <div><span class="k">方位</span><b id="gAz">000°</b></div>
-        <div><span class="k">距離</span><b id="gDist">— m</b></div>
-        <div class="windBox"><span class="k">風</span><i id="gWindArrow">↑</i><b id="gWind">—</b></div>
+        <div><span class="k" data-i18n="hud.elev">仰角</span><b id="gElev">+3.0°</b></div>
+        <div><span class="k" data-i18n="hud.az">方位</span><b id="gAz">000°</b></div>
+        <div><span class="k" data-i18n="hud.dist">距離</span><b id="gDist">— m</b></div>
+        <div class="windBox"><span class="k" data-i18n="hud.wind">風</span><i id="gWindArrow">↑</i><b id="gWind">—</b></div>
       </div>
       <div class="reload"><div id="gReload"></div></div>
       <div id="gMsg"></div>
-      <div id="joy" class="stick"><div id="knob" class="knob"></div><span class="lbl">移動</span></div>
-      <div id="aimJoy" class="stick"><div id="aimKnob" class="knob"></div><span class="lbl">照準</span></div>
+      <div id="joy" class="stick"><div id="knob" class="knob"></div><span class="lbl" data-i18n="hud.move">移動</span></div>
+      <div id="aimJoy" class="stick"><div id="aimKnob" class="knob"></div><span class="lbl" data-i18n="hud.aim">照準</span></div>
       <button id="fireBtn">SHOT</button>
-      <button id="zoomBtn">遠</button>
-      <button id="viewBtn">視点</button>
+      <button id="zoomBtn" data-i18n="hud.zoomBtn">遠</button>
+      <button id="viewBtn" data-i18n="hud.viewBtn">視点</button>
     </section>
 
     <section id="gPause" class="card small">
-      <div class="gt2">一時停止</div>
-      <div class="btns"><button id="gResume" class="primary">再開</button><button id="gQuit">やめる</button></div>
+      <div class="gt2" data-i18n="pause.title">一時停止</div>
+      <div class="btns"><button id="gResume" class="primary" data-i18n="pause.resume">再開</button><button id="gQuit" data-i18n="pause.quit">やめる</button></div>
     </section>
 
     <section id="gResult" class="card">
-      <div class="gs">結果</div>
-      <div class="big"><b id="rScore">0</b> 点</div>
+      <div class="gs" id="rTitle">結果</div>
+      <div class="big"><b id="rScore">0</b> <span data-i18n="result.pts">点</span></div>
       <div id="rDetail"></div>
       <div id="rBest"></div>
-      <div class="today"><div class="lbl">この日の景色</div><div id="rScene"></div></div>
-      <div class="btns"><button id="gAgain" class="primary">もう一度 (景色が変わる)</button><button id="gToTitle">タイトルへ</button></div>
+      <div class="today"><div class="lbl" data-i18n="result.scene">この日の景色</div><div id="rScene"></div></div>
+      <div class="share">
+        <button id="gShare" class="shareBtn"><span class="ic">⤴</span> <span data-i18n="result.share">シェア</span></button>
+        <a id="gShareX" class="sns x" target="_blank" rel="noopener" aria-label="X">𝕏</a>
+        <a id="gShareFb" class="sns fb" target="_blank" rel="noopener" aria-label="Facebook">f</a>
+        <a id="gShareLine" class="sns line" target="_blank" rel="noopener" aria-label="LINE">LINE</a>
+        <button id="gShareCopy" class="sns copy" data-i18n="result.copy">リンクをコピー</button>
+      </div>
+      <div class="btns"><button id="gAgain" class="primary" data-i18n="result.again">もう一度 (景色が変わる)</button><button id="gToTitle" data-i18n="result.toTitle">タイトルへ</button></div>
     </section>
   </div>
 

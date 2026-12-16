@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 // 毎回変わる景色: 季節・時間帯・靄・さざ波・風向き
 const SEASONS = [
   ['spring', '新緑', 1],
@@ -41,27 +42,22 @@ export function randomScenery(r = Math.random, prev = null) {
 }
 
 const hhmm = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
-const DIRS = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'];
+const BAND_KEYS = { '早朝': 'dawn', '朝': 'morning', '昼': 'noon', '午後': 'afternoon', '夕暮れ': 'dusk' };
 
 export function describe(sc) {
-  const seasonJa = SEASONS.find((x) => x[0] === sc.season)[1];
-  const bandJa = (BANDS.find((b) => sc.hour < b[2]) || BANDS[BANDS.length - 1])[0];
-  const fogJa = sc.fog > 0.6 ? '濃霧' : sc.fog > 0.38 ? (sc.hour < 9.5 ? '朝靄' : '霧') : sc.fog > 0.16 ? '薄靄' : '澄んだ空気';
-  const waterJa = sc.wind < 0.07 ? '鏡のような水面' : sc.wind < 0.28 ? 'さざ波' : '波立つ水面';
+  const seasonT = t(`season.${sc.season}`);
+  const band = (BANDS.find((b) => sc.hour < b[2]) || BANDS[BANDS.length - 1])[0];
+  const bandT = t(`band.${BAND_KEYS[band]}`);
+  const fogT = t(sc.fog > 0.6 ? 'fog.dense' : sc.fog > 0.38 ? (sc.hour < 9.5 ? 'fog.morning' : 'fog.fog') : sc.fog > 0.16 ? 'fog.light' : 'fog.clear');
+  const waterT = t(sc.wind < 0.07 ? 'water.mirror' : sc.wind < 0.28 ? 'water.ripple' : 'water.waves');
   // 風が吹いてくる方角 (吹いていく方向の逆)
   const from = (Math.atan2(-Math.cos(sc.windDir), Math.sin(sc.windDir)) * 180 / Math.PI + 360) % 360;
-  const dirJa = DIRS[Math.round(from / 45) % 8];
-  const windJa = sc.wind < 0.07 ? '無風' : `${dirJa}の風 ${sc.wind < 0.28 ? '弱' : '強'}`;
-  const poem = {
-    spring: '芽吹いたカラマツの淡い緑が水に溶ける',
-    autumn: '燃えるような紅葉が水鏡に映る',
-    lateAutumn: '葉を落としたカラマツと白樺が静かに佇む',
-    winter: '雪をまとった森に息が白くなる',
-  }[sc.season];
+  const dirT = t('dir')[Math.round(from / 45) % 8];
+  const windT = sc.wind < 0.07 ? t('wind.calm') : t('wind.from', { dir: dirT, s: t(sc.wind < 0.28 ? 'wind.weak' : 'wind.strong') });
   return {
-    line: `${seasonJa} · ${bandJa} ${hhmm(sc.hour)} · ${fogJa} · ${waterJa}`,
-    wind: windJa,
-    poem,
+    line: `${seasonT} · ${bandT} ${hhmm(sc.hour)} · ${fogT} · ${waterT}`,
+    wind: windT,
+    poem: t(`poem.${sc.season}`),
     hhmm: hhmm(sc.hour),
   };
 }

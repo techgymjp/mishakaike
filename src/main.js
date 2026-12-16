@@ -7,6 +7,9 @@ import { createForest } from './trees.js';
 import { clamp, smoothstep } from './util.js';
 import { createGame } from './game/game.js';
 import { createMist } from './mist.js';
+import { detectLang, setLang, t } from './game/i18n.js';
+
+await setLang(detectLang());
 
 const params = new URLSearchParams(location.search);
 const QUALITY = { low: 0.45, mid: 0.75, high: 1 }[params.get('q')] ?? (matchMedia('(pointer: coarse)').matches ? 0.45 : 1);
@@ -97,18 +100,18 @@ let T, terrain, water, forest, game, mist;
 let windDir = 0.6;
 
 async function init() {
-  progress.textContent = '地形データを読み込み中…';
+  progress.textContent = t('load.terrain');
   T = await loadTerrain('data');
   await nextFrame();
-  progress.textContent = '地形を生成中…';
+  progress.textContent = t('load.genTerrain');
   await nextFrame();
   terrain = createTerrain(T, state.season);
   scene.add(terrain.group);
-  progress.textContent = '森を生成中 (カラマツ・シラカバ・モミ)…';
+  progress.textContent = t('load.forest');
   await nextFrame();
   forest = createForest(T, state.season, QUALITY, Object.values(VIEWS).map(([c]) => c), renderer);
   scene.add(forest.group);
-  progress.textContent = '水面を準備中…';
+  progress.textContent = t('load.water');
   await nextFrame();
   water = createWater(T, renderer);
   scene.add(water);
@@ -135,7 +138,7 @@ const env = {
     if (sc.season !== state.season) {
       state.season = sc.season;
       document.getElementById('loading').classList.remove('done');
-      progress.textContent = '季節を移しています…';
+      progress.textContent = t('load.season');
       await nextFrame();
       terrain.setSeason(state.season);
       forest.setSeason(state.season);
@@ -349,6 +352,6 @@ window.__still = (view, opts = {}) => {
 
 init().catch((e) => {
   console.error(e);
-  progress.textContent = '読み込みに失敗しました: ' + e.message;
+  progress.textContent = t('load.fail') + e.message;
 });
 if (!STILL) loop();

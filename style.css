@@ -164,3 +164,27 @@ body.playing #c { cursor: crosshair; }
   100% { opacity: 0; transform: translate(-50%, -62%) scale(1.05); }
 }
 @media (max-width: 640px) { #gBanner .b1 { font-size: 30px; } #gBanner .b2 { font-size: 44px; } }
+
+/* 言語の選択 */
+#game .langSel { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; opacity: 0.85; color: #e8efe9; }
+#game .langSel select {
+  font: inherit; color: #e8efe9; background: rgba(20, 30, 28, 0.7); border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px; padding: 5px 6px; max-width: 150px; pointer-events: auto;
+}
+/* 結果のシェア */
+#game .share { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+#game .share .shareBtn { background: #c9a44a; border-color: #ead08a; color: #1d1a12; font-weight: 700; padding: 9px 22px; }
+#game .share .shareBtn .ic { font-size: 15px; }
+#game .share .sns {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 34px; padding: 0 10px;
+  border-radius: 8px; font: 700 13px system-ui, sans-serif; color: #fff; text-decoration: none; cursor: pointer; pointer-events: auto;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+#game .share .sns.x { background: #111; font-size: 16px; }
+#game .share .sns.fb { background: #1877f2; font-size: 18px; font-family: Georgia, serif; }
+#game .share .sns.line { background: #06c755; }
+#game .share .sns.copy { background: rgba(255, 255, 255, 0.12); font-weight: 600; font-size: 12px; }
+#game[dir="rtl"] .keys td, #game[dir="rtl"] .keys th { text-align: right; }
+/* 結合文字・連結文字の言語では字間を空けない（文字が崩れるため） */
+html:is([lang="th"], [lang="ar"], [lang="hi"]) #game * { letter-spacing: 0 !important; }
+html:is([lang="th"], [lang="ar"], [lang="hi"]) #game .gt { padding-left: 0; }

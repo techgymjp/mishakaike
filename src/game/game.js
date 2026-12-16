@@ -8,6 +8,7 @@ import { createArcher } from './archer.js';
 import { sfx, initAudio, toggleMute } from './audio.js';
 import { randomScenery, describe } from './scenery.js';
 import { music } from './music.js';
+import { t, onLang, setLang, lang, LANGS } from './i18n.js';
 import { clamp, smoothstep, polylineDist } from '../util.js';
 
 const V3 = THREE.Vector3;
@@ -21,7 +22,7 @@ const DRAW_T = 0.9; // SHOT を押してから引き絞って放つまで (こ�
 const PITCH_MIN = -15 * DEG, PITCH_MAX = 45 * DEG;
 const EYE = 0.95; // 水面からの目の高さ (舟の中で膝をつく)
 const SENS = 0.0022;
-const NAMES = { stag: '牡鹿', doe: '雌鹿', horse: '白馬' };
+const NAMES = new Proxy({}, { get: (o, k) => t(`name.${String(k)}`) });
 const rand = (a, b) => a + Math.random() * (b - a);
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches || /[?&]touch\b/.test(location.search);
 
@@ -69,7 +70,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
   function toggleView() {
     thirdPerson = !thirdPerson;
     localStorage.setItem('mishaka_view', thirdPerson ? 'third' : 'first');
-    flash(thirdPerson ? '天狗の後ろからの視点' : '天狗の目の視点');
+    flash(t(thirdPerson ? 'msg.viewThird' : 'msg.viewFirst'));
   }
   // 後ろから見る射手 (ナスカと同じく肩越しのカメラ)。V で一人称と切り替え
   const archer = createArcher();
@@ -544,7 +545,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
         if (this.beamCd > 0) return null;
         this.charge = 0;
         sfx.charge(this.dist());
-        flash('白馬が光を溜めている — 舟を動かせ！', 'warn');
+        flash(t('msg.charging'), 'warn');
         return null;
       }
       if (!can && this.state !== 'alert') { this.charge = -1; F.tele.visible = false; return null; }
@@ -648,7 +649,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
         } else {
           // 外れ: すぐ横をかすめる
           sfx.beamPass();
-          flash(miss < 4 ? `かわした！ (${miss.toFixed(1)} m)` : 'かわした', 'gold');
+          flash(miss < 4 ? t('msg.dodged', { m: miss.toFixed(1) }) : t('msg.dodgedShort'), 'gold');
         }
       }
       // 水面や地面に落ちた / 遠くへ飛び去った
@@ -688,7 +689,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     ui.flashFx.className = '';
     void ui.flashFx.offsetWidth;
     ui.flashFx.className = 'on';
-    flash('白馬の光に打たれた！', 'warn');
+    flash(t('msg.struck'), 'warn');
     player.vel.multiplyScalar(0.3);
   }
   /** 天狗が舟べりを支点に左へ倒れ、池へ落ちる */
@@ -717,7 +718,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
       addRipple(W.x, W.z, 2.5);
       setTimeout(() => addRipple(W.x, W.z, 1.8), 450);
       sfx.plunge(3, 1.2);
-      flash('天狗は池に落ちた', 'warn');
+      flash(t('msg.fell'), 'warn');
       shake = 0.6;
     }
     if (t > 3.4) endRound();
@@ -745,7 +746,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     const a = new Animal(kind, pool[Math.floor(Math.random() * pool.length)], type);
     animals.push(a);
     if (kind === 'horse') {
-      flash('白馬が現れた — 放たれる光に気をつけて', 'gold');
+      flash(t('msg.horse'), 'gold');
       sfx.chime();
     }
     return a;
@@ -928,9 +929,9 @@ export function createGame({ scene, camera, renderer, T, env }) {
     if (an.kind !== 'horse') spawnT = Math.min(spawnT, rand(0.5, 1.5)); // 仕留めたらすぐ次の鹿が降りてくる
     sfx.hit(dist);
     popup(an.q.root.position.clone().add(new V3(0, 2, 0)),
-      `${NAMES[an.kind]} ${vital ? '急所 ' : ''}+${pts}`, an.kind === 'horse' ? 'gold' : '');
+      `${NAMES[an.kind]} ${vital ? t('msg.vital') + ' ' : ''}+${pts}`, an.kind === 'horse' ? 'gold' : '');
     if (an.kind === 'horse') horseFinale(an, pts, dist);
-    else if (dist > 90) flash(`遠矢 ${Math.round(dist)} m`);
+    else if (dist > 90) flash(t('msg.longShot', { m: Math.round(dist) }));
     // 周りの鹿は逃げる
     for (const o of animals) if (o !== an && Math.hypot(o.x - an.x, o.y - an.y) < 45) o.flee();
   }
@@ -1087,7 +1088,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     ui.flashFx.className = 'gold';
     void ui.flashFx.offsetWidth;
     ui.flashFx.className = 'gold on';
-    ui.banner.innerHTML = `<div class="b1">白馬を射止めた</div><div class="b2">+${pts.toLocaleString()}</div><div class="b3">${Math.round(dist)} m</div>`;
+    ui.banner.innerHTML = `<div class="b1">${t('msg.horseDown')}</div><div class="b2">+${pts.toLocaleString()}</div><div class="b3">${Math.round(dist)} m</div>`;
     ui.banner.className = '';
     void ui.banner.offsetWidth;
     ui.banner.className = 'on';
@@ -1234,7 +1235,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     boat.visible = m !== 'off';
     env.setControls(m === 'off');
     music.setScene(m === 'result' ? 'result' : m === 'play' || m === 'paused' ? 'play' : 'title');
-    if (m === 'title') { show('title'); ui.best.textContent = best ? `ベスト ${best.toLocaleString()} 点` : ''; }
+    if (m === 'title') { show('title'); ui.best.textContent = best ? t('title.best', { n: best.toLocaleString() }) : ''; }
     else if (m === 'play') show('hud');
     else if (m === 'paused') show('pause');
     else if (m === 'result') show('result');
@@ -1254,19 +1255,74 @@ export function createGame({ scene, camera, renderer, T, env }) {
   function endRound() {
     const fell = !!ko;
     setMode('result');
-    ui.result.querySelector('.gs').textContent = fell ? 'ゲームオーバー — 白馬の光に打たれ、池に落ちた' : '結果';
     if (document.pointerLockElement) document.exitPointerLock();
     const acc = shots ? Math.round((hits / shots) * 100) : 0;
     const isBest = score > best;
     if (isBest) { best = score; try { localStorage.setItem('mishaka_best', String(best)); } catch (e) { /* noop */ } }
-    ui.rScore.textContent = score.toLocaleString();
-    ui.rDetail.innerHTML =
-      `牡鹿 ${tally.stag} · 雌鹿 ${tally.doe} · <span class="gold">白馬 ${tally.horse}</span><br>` +
-      `命中率 ${acc}% (${hits}/${shots}) · 最長 ${Math.round(longest)} m`;
-    ui.rBest.textContent = isBest ? '自己ベスト更新！' : `ベスト ${best.toLocaleString()} 点`;
-    ui.rScene.textContent = describe(scenery).line;
+    lastResult = { score, fell, acc, hits, shots, longest: Math.round(longest), isBest, stag: tally.stag, doe: tally.doe, horse: tally.horse };
+    renderResult();
     if (isBest) sfx.chime();
   }
+  function renderResult() {
+    const R = lastResult;
+    if (!R) return;
+    ui.result.querySelector('.gs').textContent = t(R.fell ? 'result.over' : 'result.title');
+    ui.rScore.textContent = R.score.toLocaleString();
+    ui.rDetail.innerHTML =
+      t('result.tally', { stag: R.stag, doe: R.doe, horse: R.horse }) + '<br>' +
+      t('result.stats', { acc: R.acc, hits: R.hits, shots: R.shots, m: R.longest });
+    ui.rBest.textContent = R.isBest ? t('result.newBest') : t('result.best', { n: best.toLocaleString() });
+    ui.rScene.textContent = describe(scenery).line;
+    setupShare();
+  }
+
+  // ------------------------------------------------------------ シェア
+  let lastResult = null;
+  const SHARE_URL = 'https://techgymjp.github.io/mishakaike/';
+  const shareText = () => {
+    const R = lastResult || { score: 0, stag: 0, doe: 0, horse: 0 };
+    return t(R.fell ? 'share.textOver' : 'share.text', { score: R.score.toLocaleString(), stag: R.stag, doe: R.doe, horse: R.horse }) + ' #御射鹿池 #Mishaka';
+  };
+  function setupShare() {
+    const text = shareText(), url = SHARE_URL;
+    const e = encodeURIComponent;
+    $('gShareX').href = `https://twitter.com/intent/tweet?text=${e(text)}&url=${e(url)}`;
+    $('gShareFb').href = `https://www.facebook.com/sharer/sharer.php?u=${e(url)}&quote=${e(text)}`;
+    $('gShareLine').href = `https://social-plugins.line.me/lineit/share?url=${e(url)}&text=${e(text)}`;
+  }
+  async function copyLink() {
+    const txt = `${shareText()} ${SHARE_URL}`;
+    try { await navigator.clipboard.writeText(txt); }
+    catch (err) {
+      const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e2) { /* noop */ }
+      ta.remove();
+    }
+    const b = $('gShareCopy');
+    b.textContent = t('result.copied');
+    setTimeout(() => { b.textContent = t('result.copy'); }, 1600);
+  }
+  $('gShare').addEventListener('click', async () => {
+    const data = { title: t('meta.title'), text: shareText(), url: SHARE_URL };
+    // スマホなどは OS の共有シートへ。使えなければリンクをコピー
+    if (navigator.share) { try { await navigator.share(data); return; } catch (err) { if (err && err.name === 'AbortError') return; } }
+    copyLink();
+  });
+  $('gShareCopy').addEventListener('click', copyLink);
+
+  // ------------------------------------------------------------ 言語
+  const langSel = $('gLang');
+  for (const [code, name] of LANGS) { const o = document.createElement('option'); o.value = code; o.textContent = name; langSel.appendChild(o); }
+  langSel.value = lang();
+  langSel.addEventListener('change', () => setLang(langSel.value));
+  onLang(() => {
+    langSel.value = lang();
+    const d = describe(scenery);
+    ui.scene.textContent = d.line; ui.sceneWind.textContent = d.wind; ui.poem.textContent = d.poem;
+    updateBgmBtn();
+    if (mode === 'title') ui.best.textContent = best ? t('title.best', { n: best.toLocaleString() }) : '';
+    if (lastResult) renderResult();
+  });
 
   // ------------------------------------------------------------ 入力 (ナスカ準拠)
   let noLock = IS_TOUCH;
@@ -1319,8 +1375,8 @@ export function createGame({ scene, camera, renderer, T, env }) {
       if (e.code === 'KeyP') { setMode('paused'); if (document.pointerLockElement) document.exitPointerLock(); }
     }
     if (e.code === 'KeyV') toggleView();
-    if (e.code === 'KeyM') flash(toggleMute() ? '消音' : '音あり');
-    if (e.code === 'KeyB') { const o = music.toggle(); flash(o ? 'BGM 入' : 'BGM 切'); updateBgmBtn(); }
+    if (e.code === 'KeyM') flash(t(toggleMute() ? 'msg.mute' : 'msg.sound'));
+    if (e.code === 'KeyB') { const o = music.toggle(); flash(t(o ? 'msg.bgmOn' : 'msg.bgmOff')); updateBgmBtn(); }
   });
   addEventListener('keyup', (e) => {
     keys[e.code] = false;
@@ -1407,7 +1463,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
   addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
 
   // ボタン
-  const updateBgmBtn = () => { ui.bgm.textContent = music.on ? '♪ BGM 入' : '♪ BGM 切'; };
+  const updateBgmBtn = () => { ui.bgm.textContent = t(music.on ? 'title.bgmOn' : 'title.bgmOff'); };
   updateBgmBtn();
   ui.bgm.onclick = () => { audioOn(); music.toggle(); updateBgmBtn(); };
   ui.root.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') { audioOn(); sfx.click(); } });
@@ -1639,7 +1695,6 @@ export function createGame({ scene, camera, renderer, T, env }) {
 
   // ------------------------------------------------------------ HUD
   const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-  const DIRS = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'];
   function azimuth() { let a = (-player.yaw / DEG) % 360; if (a < 0) a += 360; return a; }
 
   function drawHUD() {
@@ -1655,7 +1710,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     ui.arrows.textContent = `${tally.stag + tally.doe + tally.horse}`; // 仕留めた数
     ui.elev.textContent = `${player.pitch >= 0 ? '+' : ''}${(player.pitch / DEG).toFixed(1)}°`;
     const az = azimuth();
-    ui.az.textContent = `${az.toFixed(0).padStart(3, '0')}° ${DIRS[Math.round(az / 45) % 8]}`;
+    ui.az.textContent = `${az.toFixed(0).padStart(3, '0')}° ${t('dir')[Math.round(az / 45) % 8]}`;
     ui.dist.textContent = ray.d < 400 ? `${Math.round(ray.d)} m${ray.what ? ' ' + NAMES[ray.what.kind] : ''}` : '— m';
     ui.dist.classList.toggle('on', !!ray.what);
     ui.reload.style.width = `${(1 - reload / RELOAD_T) * 100}%`;
@@ -1665,7 +1720,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     const lx = wx * Math.cos(player.yaw) - wz * Math.sin(player.yaw);
     const lz = wx * Math.sin(player.yaw) + wz * Math.cos(player.yaw);
     ui.windArrow.style.transform = `rotate(${Math.atan2(lx, -lz)}rad)`;
-    ui.wind.textContent = scenery.wind < 0.07 ? '無風' : `${(scenery.wind * 6).toFixed(1)} m/s`;
+    ui.wind.textContent = scenery.wind < 0.07 ? t('wind.calm') : `${(scenery.wind * 6).toFixed(1)} m/s`;
 
     // 照準 (落下と風は放つときに自動で見込むので、○に獲物を重ねればよい)
     const cx = W / 2, cy = H / 2;
