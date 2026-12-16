@@ -1,5 +1,5 @@
 export default {
-  'meta.title': 'Mishaka — Arco e flecha num barco | Lagoa Mishaka 3D',
+  'meta.title': 'Arqueiro Divino — Arco e flecha num barco | Lagoa Mishaka 3D',
   'meta.desc': 'A Lagoa Mishaka, em Oku-Tateshina (Chino, Nagano), recriada em 3D. De um pequeno barco, acerte com o arco cervos e um cavalo branco na margem. Estação, hora, névoa e ondulações mudam a cada partida.',
   'load.place': 'MISHAKA-IKE · Oku-Tateshina',
   'load.terrain': 'Carregando o terreno…',
@@ -9,8 +9,8 @@ export default {
   'load.season': 'Mudando a estação…',
   'load.fail': 'Falha ao carregar: ',
 
-  'title.name': 'Mishaka',
-  'title.sub': 'MISHAKA · Arco e flecha num barco',
+  'title.name': 'Arqueiro Divino',
+  'title.sub': 'Lagoa dos Cervos 3D · Mishaka, Japão',
   'title.start': 'Zarpar',
   'title.how': 'Como jogar',
   'title.bgmOn': '♪ Música ligada',

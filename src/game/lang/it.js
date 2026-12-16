@@ -1,5 +1,5 @@
 export default {
-  'meta.title': 'Mishaka — Tiro con l’arco dalla barca | Stagno di Mishaka 3D',
+  'meta.title': 'Arciere Divino — Tiro con l’arco dalla barca | Stagno di Mishaka 3D',
   'meta.desc': 'Lo stagno di Mishaka a Oku-Tateshina (Chino, Nagano) ricreato in 3D. Da una piccola barca, colpisci con l’arco i cervi e un cavallo bianco sulla riva. Stagione, ora, foschia e increspature cambiano a ogni partita.',
   'load.place': 'MISHAKA-IKE · Oku-Tateshina',
   'load.terrain': 'Caricamento del terreno…',
@@ -9,8 +9,8 @@ export default {
   'load.season': 'La stagione cambia…',
   'load.fail': 'Caricamento non riuscito: ',
 
-  'title.name': 'Mishaka',
-  'title.sub': 'MISHAKA · Tiro con l’arco dalla barca',
+  'title.name': 'Arciere Divino',
+  'title.sub': 'Lo stagno dei cervi 3D · Mishaka, Giappone',
   'title.start': 'Salpa',
   'title.how': 'Come si gioca',
   'title.bgmOn': '♪ Musica sì',

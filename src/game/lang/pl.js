@@ -1,5 +1,5 @@
 export default {
-  'meta.title': 'Mishaka — Łucznictwo z łodzi | Staw Mishaka 3D',
+  'meta.title': 'Boski Łucznik — Łucznictwo z łodzi | Staw Mishaka 3D',
   'meta.desc': 'Trójwymiarowe odwzorowanie stawu Mishaka w Oku-Tateshina (Chino, Nagano). Z małej łodzi strzelaj z łuku do jeleni i białego konia na brzegu. Pora roku, godzina, mgła i zmarszczki na wodzie zmieniają się w każdej rundzie.',
   'load.place': 'MISHAKA-IKE · Oku-Tateshina',
   'load.terrain': 'Wczytywanie danych terenu…',
@@ -9,8 +9,8 @@ export default {
   'load.season': 'Zmiana pory roku…',
   'load.fail': 'Nie udało się wczytać: ',
 
-  'title.name': 'Mishaka',
-  'title.sub': 'MISHAKA · Łucznictwo z łodzi',
+  'title.name': 'Boski Łucznik',
+  'title.sub': 'Staw Jeleni 3D · Mishaka, Japonia',
   'title.start': 'Wypłyń',
   'title.how': 'Jak grać',
   'title.bgmOn': '♪ Muzyka wł.',

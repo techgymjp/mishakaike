@@ -1,6 +1,6 @@
 // 한국어
 export default {
-  'meta.title': '미샤카 — 배 위에서 쏘다 | 미샤카 연못 3D',
+  'meta.title': '신의 궁수 — 배 위에서 쏘다 | 미샤카 연못 3D',
   'meta.desc': '나가노현 지노시 오쿠타테시나의 미샤카 연못을 3D로 재현. 작은 배 위에서 물가에 나타나는 사슴과 백마를 활로 쏘는 웹 게임. 계절·시간·안개·잔물결이 매번 달라집니다.',
   'load.place': 'MISHAKA-IKE · 오쿠타테시나',
   'load.terrain': '지형 데이터 불러오는 중…',
@@ -10,8 +10,8 @@ export default {
   'load.season': '계절이 바뀌는 중…',
   'load.fail': '불러오기 실패: ',
 
-  'title.name': '미샤카',
-  'title.sub': 'MISHAKA · 배 위에서 쏘다',
+  'title.name': '신의 궁수',
+  'title.sub': '사슴 연못 3D · 일본 미샤카',
   'title.start': '배 띄우기',
   'title.how': '플레이 방법',
   'title.bgmOn': '♪ BGM 켬',

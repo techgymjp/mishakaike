@@ -1,6 +1,6 @@
 // 繁體中文 (台灣)
 export default {
-  'meta.title': '御射鹿 — 舟上射箭 | 御射鹿池 3D',
+  'meta.title': '神射手 — 舟上射箭 | 御射鹿池 3D',
   'meta.desc': '以 3D 重現長野縣茅野市奧蓼科的御射鹿池。在小舟上用弓射擊岸邊出現的鹿與白馬的網頁遊戲。季節、時刻、霧靄與漣漪每局都不同。',
   'load.place': 'MISHAKA-IKE · 奧蓼科',
   'load.terrain': '正在讀取地形資料…',
@@ -10,8 +10,8 @@ export default {
   'load.season': '季節流轉中…',
   'load.fail': '載入失敗: ',
 
-  'title.name': '御射鹿',
-  'title.sub': 'MISHAKA · 舟上射箭',
+  'title.name': '神射手',
+  'title.sub': '鹿之池 3D · 日本 御射鹿池',
   'title.start': '啟舟',
   'title.how': '玩法',
   'title.bgmOn': '♪ 音樂 開',

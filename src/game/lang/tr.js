@@ -1,5 +1,5 @@
 export default {
-  'meta.title': 'Mishaka — Kayıktan Okçuluk | Mishaka Gölü 3D',
+  'meta.title': 'İlahi Okçu — Kayıktan Okçuluk | Mishaka Gölü 3D',
   'meta.desc': 'Nagano, Chino, Oku-Tateshina’daki Mishaka Gölü’nün 3D canlandırması. Küçük bir kayıktan kıyıdaki geyiklere ve beyaz ata okla nişan al. Mevsim, saat, sis ve dalgacıklar her turda değişir.',
   'load.place': 'MISHAKA-IKE · Oku-Tateshina',
   'load.terrain': 'Arazi verisi yükleniyor…',
@@ -9,8 +9,8 @@ export default {
   'load.season': 'Mevsim değişiyor…',
   'load.fail': 'Yüklenemedi: ',
 
-  'title.name': 'Mishaka',
-  'title.sub': 'MISHAKA · Kayıktan Okçuluk',
+  'title.name': 'İlahi Okçu',
+  'title.sub': 'Geyik Gölü 3D · Mishaka, Japonya',
   'title.start': 'Yola Çık',
   'title.how': 'Nasıl Oynanır',
   'title.bgmOn': '♪ Müzik Açık',

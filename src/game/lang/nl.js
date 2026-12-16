@@ -1,5 +1,5 @@
 export default {
-  'meta.title': 'Mishaka — Boogschieten vanuit een bootje | Mishaka-vijver 3D',
+  'meta.title': 'Goddelijke Schutter — Boogschieten vanuit een bootje | Mishaka-vijver 3D',
   'meta.desc': 'Een 3D-weergave van de Mishaka-vijver in Oku-Tateshina, Chino, Nagano. Schiet vanuit een bootje met pijl en boog op herten en een wit paard aan de oever. Seizoen, tijd, mist en rimpelingen veranderen elke ronde.',
   'load.place': 'MISHAKA-IKE · Oku-Tateshina',
   'load.terrain': 'Terreingegevens laden…',
@@ -9,8 +9,8 @@ export default {
   'load.season': 'Het seizoen wisselt…',
   'load.fail': 'Laden mislukt: ',
 
-  'title.name': 'Mishaka',
-  'title.sub': 'MISHAKA · Boogschieten vanuit een bootje',
+  'title.name': 'Goddelijke Schutter',
+  'title.sub': 'Hertenvijver 3D · Mishaka, Japan',
   'title.start': 'Uitvaren',
   'title.how': 'Speluitleg',
   'title.bgmOn': '♪ Muziek aan',

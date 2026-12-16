@@ -1,5 +1,5 @@
 export default {
-  'meta.title': 'Mishaka — Memanah dari Perahu | Kolam Mishaka 3D',
+  'meta.title': 'Pemanah Ilahi — Memanah dari Perahu | Kolam Mishaka 3D',
   'meta.desc': 'Kolam Mishaka di Oku-Tateshina, Chino, Nagano, dihadirkan kembali dalam 3D. Panah rusa dan seekor kuda putih di tepi kolam dari sebuah perahu kecil. Musim, waktu, kabut, dan riak berubah setiap ronde.',
   'load.place': 'MISHAKA-IKE · Oku-Tateshina',
   'load.terrain': 'Memuat data medan…',
@@ -9,8 +9,8 @@ export default {
   'load.season': 'Musim sedang berganti…',
   'load.fail': 'Gagal memuat: ',
 
-  'title.name': 'Mishaka',
-  'title.sub': 'MISHAKA · Memanah dari Perahu',
+  'title.name': 'Pemanah Ilahi',
+  'title.sub': 'Kolam Rusa 3D · Mishaka, Jepang',
   'title.start': 'Berlayar',
   'title.how': 'Cara Bermain',
   'title.bgmOn': '♪ Musik Nyala',

@@ -1,6 +1,6 @@
 // Français
 export default {
-  'meta.title': 'Mishaka — Tir à l’arc depuis une barque | Étang Mishaka 3D',
+  'meta.title': 'L’Archer Divin — Tir à l’arc depuis une barque | Étang Mishaka 3D',
   'meta.desc': 'Une reconstitution en 3D de l’étang Mishaka, à Oku-Tateshina (Chino, Nagano). Depuis une petite barque, tirez à l’arc sur les cerfs et le cheval blanc de la rive. Saison, heure, brume et rides sur l’eau changent à chaque partie.',
   'load.place': 'MISHAKA-IKE · Oku-Tateshina',
   'load.terrain': 'Chargement du relief…',
@@ -10,8 +10,8 @@ export default {
   'load.season': 'La saison change…',
   'load.fail': 'Échec du chargement : ',
 
-  'title.name': 'Mishaka',
-  'title.sub': 'MISHAKA · L’arc sur la barque',
+  'title.name': 'L’Archer Divin',
+  'title.sub': 'L’étang aux cerfs 3D · Mishaka, Japon',
   'title.start': 'Larguer',
   'title.how': 'Comment jouer',
   'title.bgmOn': '♪ Musique oui',

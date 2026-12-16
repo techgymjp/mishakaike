@@ -1,6 +1,6 @@
 // Deutsch
 export default {
-  'meta.title': 'Mishaka — Bogenschießen vom Boot | Mishaka-Teich 3D',
+  'meta.title': 'Göttlicher Schütze — Bogenschießen vom Boot | Mishaka-Teich 3D',
   'meta.desc': 'Der Mishaka-Teich in Oku-Tateshina (Chino, Nagano) in 3D nachgebildet. Schieße vom kleinen Boot aus mit dem Bogen auf Hirsche und ein weißes Pferd am Ufer. Jahreszeit, Tageszeit, Nebel und Wellen wechseln jede Runde.',
   'load.place': 'MISHAKA-IKE · Oku-Tateshina',
   'load.terrain': 'Geländedaten werden geladen…',
@@ -10,8 +10,8 @@ export default {
   'load.season': 'Die Jahreszeit wechselt…',
   'load.fail': 'Laden fehlgeschlagen: ',
 
-  'title.name': 'Mishaka',
-  'title.sub': 'MISHAKA · Bogen vom Boot',
+  'title.name': 'Göttlicher Schütze',
+  'title.sub': 'Hirschteich 3D · Mishaka, Japan',
   'title.start': 'Ablegen',
   'title.how': 'Anleitung',
   'title.bgmOn': '♪ Musik an',

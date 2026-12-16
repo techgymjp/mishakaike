@@ -1276,7 +1276,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     boat.visible = m !== 'off';
     env.setControls(m === 'off');
     music.setScene(m === 'result' ? 'result' : m === 'play' || m === 'paused' ? 'play' : 'title');
-    if (m === 'title') { show('title'); ui.best.textContent = best ? t('title.best', { n: best.toLocaleString() }) : ''; }
+    if (m === 'title') { show('title'); fitTitle(); ui.best.textContent = best ? t('title.best', { n: best.toLocaleString() }) : ''; }
     else if (m === 'play') show('hud');
     else if (m === 'paused') show('pause');
     else if (m === 'result') show('result');
@@ -1364,8 +1364,18 @@ export function createGame({ scene, camera, renderer, T, env }) {
   for (const [code, name] of LANGS) { const o = document.createElement('option'); o.value = code; o.textContent = name; langSel.appendChild(o); }
   langSel.value = lang();
   langSel.addEventListener('change', () => setLang(langSel.value));
+  /** 題字が 1 行に収まるよう文字を小さくする (言語によって長さがちがう) */
+  function fitTitle() {
+    const el = ui.title.querySelector('.gt');
+    if (!el || !ui.title.classList.contains('on')) return;
+    el.style.fontSize = '';
+    let fs = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 1 && fs > 18) { fs -= 2; el.style.fontSize = fs + 'px'; }
+  }
+  addEventListener('resize', fitTitle);
   onLang(() => {
     langSel.value = lang();
+    fitTitle();
     const d = describe(scenery);
     ui.scene.textContent = d.line; ui.sceneWind.textContent = d.wind; ui.poem.textContent = d.poem;
     updateBgmBtn();

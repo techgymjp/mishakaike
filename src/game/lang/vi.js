@@ -1,5 +1,5 @@
 export default {
-  'meta.title': 'Mishaka — Bắn cung từ thuyền | Hồ Mishaka 3D',
+  'meta.title': 'Cung Thủ Thần — Bắn cung từ thuyền | Hồ Mishaka 3D',
   'meta.desc': 'Tái hiện 3D hồ Mishaka ở Oku-Tateshina, Chino, Nagano. Từ chiếc thuyền nhỏ, bắn cung vào hươu và bạch mã trên bờ. Mùa, giờ, sương và gợn sóng thay đổi mỗi lượt chơi.',
   'load.place': 'MISHAKA-IKE · Oku-Tateshina',
   'load.terrain': 'Đang tải dữ liệu địa hình…',
@@ -9,8 +9,8 @@ export default {
   'load.season': 'Đang chuyển mùa…',
   'load.fail': 'Tải thất bại: ',
 
-  'title.name': 'Mishaka',
-  'title.sub': 'MISHAKA · Bắn cung từ thuyền',
+  'title.name': 'Cung Thủ Thần',
+  'title.sub': 'Hồ Hươu 3D · Mishaka, Nhật Bản',
   'title.start': 'Ra khơi',
   'title.how': 'Cách chơi',
   'title.bgmOn': '♪ Nhạc: Bật',

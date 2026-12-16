@@ -1,6 +1,6 @@
 // Español
 export default {
-  'meta.title': 'Mishaka — Tiro con arco desde una barca | Estanque Mishaka 3D',
+  'meta.title': 'Arquero Divino — Tiro con arco desde una barca | Estanque Mishaka 3D',
   'meta.desc': 'Una recreación en 3D del estanque Mishaka, en Oku-Tateshina (Chino, Nagano). Dispara con arco desde una pequeña barca a los ciervos y al caballo blanco de la orilla. La estación, la hora, la niebla y las ondas cambian en cada partida.',
   'load.place': 'MISHAKA-IKE · Oku-Tateshina',
   'load.terrain': 'Cargando datos del terreno…',
@@ -10,8 +10,8 @@ export default {
   'load.season': 'Cambiando la estación…',
   'load.fail': 'Error al cargar: ',
 
-  'title.name': 'Mishaka',
-  'title.sub': 'MISHAKA · Arco desde la barca',
+  'title.name': 'Arquero Divino',
+  'title.sub': 'Estanque de los Ciervos 3D · Mishaka, Japón',
   'title.start': 'Zarpar',
   'title.how': 'Cómo jugar',
   'title.bgmOn': '♪ Música sí',
