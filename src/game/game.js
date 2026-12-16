@@ -1615,9 +1615,9 @@ export function createGame({ scene, camera, renderer, T, env }) {
       if (reload > 0 && k > 0.25 && k - dt / RELOAD_T <= 0.25) sfx.nock();
       if (drawing) {
         drawing.t += dt;
-        drawAmt = 0.1 + 0.9 * smoothstep(0, DRAW_T, drawing.t);
+        drawAmt = 0.3 + 0.7 * smoothstep(0, DRAW_T, drawing.t);
         if (drawing.t >= DRAW_T) { const tg = drawing.target; drawing = null; release(tg); }
-      } else drawAmt = arrowOn ? 0.1 * smoothstep(0.25, 0.6, k) : 0;
+      } else drawAmt = arrowOn ? 0.3 * smoothstep(0.25, 0.6, k) : 0; // 番えて軽く引いた構えで待つ
       viewBow.set(drawAmt, arrowOn && (drawAmt > 0.05 || !!drawing), dt);
       viewBow.root.position.set(0, Math.sin(clock * 1.6) * 0.004, 0);
       archerArrow = arrowOn && drawAmt > 0.05;

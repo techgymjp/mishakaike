@@ -48,17 +48,19 @@ function merge(list) {
   const geos = list.map((g) => (g.index ? g.toNonIndexed() : g));
   let n = 0;
   for (const g of geos) n += g.attributes.position.count;
-  const P = new Float32Array(n * 3), N = new Float32Array(n * 3);
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2);
   let o = 0;
   for (const g of geos) {
     if (!g.attributes.normal) g.computeVertexNormals();
     P.set(g.attributes.position.array, o * 3);
     N.set(g.attributes.normal.array, o * 3);
+    if (g.attributes.uv) U.set(g.attributes.uv.array, o * 2);
     o += g.attributes.position.count;
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(P, 3));
   out.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(U, 2));
   return out;
 }
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -101,24 +103,49 @@ function canvasTex(w, h, draw) {
 let M = null;
 function materials() {
   if (M) return M;
-  // 羽根 1 枚: 羽軸と、先へ細る羽弁。縁はところどころ割れる
-  const featherTex = canvasTex(64, 256, (g, w, h) => {
-    g.clearRect(0, 0, w, h);
-    for (let y = 0; y < h; y++) {
-      const t = y / h; // 0 = 先端, 1 = 根元
-      const half = (w / 2 - 3) * Math.sin(Math.min(1, t * 1.6) * Math.PI / 2);
-      const split = Math.sin(y * 0.9) > 0.93 ? 0.55 : 1;
-      const L = 16 + 20 * t + Math.sin(y * 0.5) * 3;
-      g.fillStyle = `rgb(${L | 0},${(L + 3) | 0},${(L + 10) | 0})`;
-      g.fillRect(w / 2 - half * 0.8 * split, y, (half * 0.8 + half) * split, 1);
-    }
-    g.strokeStyle = 'rgba(110,120,140,0.22)'; // 羽枝のすじ
-    for (let y = 10; y < h; y += 5) {
-      g.beginPath(); g.moveTo(w / 2, y); g.lineTo(4, y - 12); g.moveTo(w / 2, y); g.lineTo(w - 4, y - 12); g.stroke();
-    }
-    g.fillStyle = '#8a8478'; // 羽軸
-    g.fillRect(w / 2 - 1, 6, 2, h - 6);
-  });
+  // 羽根の絵: 下 = 根元 (羽柄)、上 = 先。外弁は細く内弁は広い。羽枝のすじ、ところどころの割れ、
+  // 縁はわずかに褐色がかり、羽枝に青紫の艶。kind: 'primary' (先に切れ込み) / 'flight' / 'covert' (丸い小羽)
+  const featherImg = (kind) => {
+    const W = 64, H = kind === 'covert' ? 128 : 512;
+    return canvasTex(W, H, (g) => {
+      const img = g.createImageData(W, H), d = img.data;
+      const cx = W * (kind === 'covert' ? 0.5 : 0.42);
+      const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+      for (let y = 0; y < H; y++) {
+        const v = 1 - y / H; // 0 = 根元, 1 = 先
+        let sh;
+        if (kind === 'covert') sh = Math.sqrt(Math.max(0, 1 - Math.pow((v - 0.55) / 0.45, 2))) * Math.min(1, v * 4);
+        else {
+          sh = Math.min(1, Math.max(0, (v - 0.04) / 0.14));
+          if (v > 0.7) sh *= Math.sqrt(Math.max(0, 1 - Math.pow((v - 0.7) / 0.3, 2)));
+        }
+        let wl = (kind === 'covert' ? 0.46 : 0.3) * W * sh, wr = (kind === 'covert' ? 0.46 : 0.5) * W * sh;
+        if (kind === 'primary') { // 先の方で羽弁が細くなる (切れ込み)
+          wr *= 1 - 0.42 * Math.exp(-Math.pow((v - 0.6) / 0.06, 2)) - 0.25 * (v > 0.6 ? 1 : 0);
+          wl *= 1 - 0.3 * Math.exp(-Math.pow((v - 0.7) / 0.05, 2));
+        }
+        for (let x = 0; x < W; x++) {
+          const dx = x - cx, ad = Math.abs(dx);
+          const lim = dx < 0 ? wl : wr;
+          const k = (y * W + x) * 4;
+          const rachis = ad < (kind === 'covert' ? 0.8 : 1.3 - v * 0.6) && v < 0.97;
+          if (!rachis && (ad > lim || lim < 1)) { d[k + 3] = 0; continue; }
+          // 羽枝: 先の方へ斜めに走るすじ
+          const band = v * H * 0.45 - ad * 0.35;
+          const stripe = 0.5 + 0.5 * Math.sin(band * 2.2);
+          const split = !rachis && ad > 2.5 && hash(Math.floor(band / 2.5), dx < 0 ? 1 : 2) < 0.05;
+          if (split) { d[k + 3] = 0; continue; }
+          const edge = Math.min(1, ad / Math.max(1, lim));
+          let r = 16 + 10 * stripe + 22 * Math.pow(edge, 3), gg = 17 + 11 * stripe + 18 * Math.pow(edge, 3), b = 22 + 22 * stripe + 10 * Math.pow(edge, 3);
+          if (rachis) { const f = 1 - v; r = 40 + 80 * f; gg = 38 + 70 * f; b = 36 + 55 * f; }
+          d[k] = r; d[k + 1] = gg; d[k + 2] = b;
+          d[k + 3] = ad > lim - 1.2 && !rachis ? 150 : 255;
+        }
+      }
+      g.putImageData(img, 0, 0);
+    });
+  };
+  const fPrimary = featherImg('primary'), fFlight = featherImg('flight'), fCovert = featherImg('covert');
   // 布の織り目 (凹凸)
   const weaveTex = canvasTex(64, 64, (g, w, h) => {
     const d = g.createImageData(w, h);
@@ -152,7 +179,9 @@ function materials() {
     black: std({ color: 0x111010, roughness: 0.25, metalness: 0.1 }), // 兜巾 (漆)
     cord: cloth(0xc8301f),
     bonten: std({ color: 0xf6f3ec, roughness: 1 }),
-    feather: std({ map: featherTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.5, color: 0x6c7280 }),
+    primary: std({ map: fPrimary, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.38, metalness: 0.3 }),
+    flight: std({ map: fFlight, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.38, metalness: 0.3 }),
+    covert: std({ map: fCovert, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.42, metalness: 0.25 }),
     featherBase: std({ color: 0x15161a, roughness: 0.6 }),
     leather: std({ color: 0x6a4428, roughness: 0.7 }), // 弓懸 (革の手袋)、矢筒
     leatherDark: std({ color: 0x3a2516, roughness: 0.7 }),
@@ -341,34 +370,72 @@ function buildHand(mat, { curl = [0.9, 0.9, 0.9, 0.9], thumb = [0.03, -0.01, -0.
   mesh(merge(parts), mat, g);
   return g;
 }
-/** 羽: 根元を原点に +x (×sd) へ広がり、羽は -y へ垂れる。風切・雨覆を重ねる */
+/**
+ * 羽 (カラスのような黒い翼): 肩甲骨から生え、半ば開いて後ろ下へ流す。
+ * 胴の座標 (x = 右肩, y = 上, +z = 背中側) で、原点 = 付け根。sd = 左 -1 / 右 +1
+ * 骨 (上腕→肘→手首→手先) に沿って、初列風切・次列風切・三列風切・雨覆を鱗のように重ねる
+ */
 function buildWing(M, sd) {
   const w = new THREE.Group();
-  const feather = (len, wid) => {
-    const g = new THREE.PlaneGeometry(wid, len, 1, 4);
-    g.translate(0, -len / 2, 0);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setZ(i, 0.12 * Math.pow(-y / len, 2) * len); } // ゆるく反る
-    g.computeVertexNormals();
-    return g;
-  };
-  const bone = [new V3(0, 0, 0), new V3(0.2 * sd, 0.07, 0.02), new V3(0.36 * sd, 0.1, 0.05)];
-  mesh(taper(bone, (t) => 0.045 * (1 - t) + 0.015, { seg: 8, rad: 7 }), M.featherBase, w);
-  const curve = new THREE.CatmullRomCurve3(bone);
-  const rows = [
-    { n: 10, len: [0.58, 0.8], wid: 0.085, z: 0.0, from: 0.5, to: 1.0, fan: [-0.1, -0.7] }, // 初列風切
-    { n: 9, len: [0.52, 0.44], wid: 0.08, z: -0.012, from: 0.02, to: 0.55, fan: [0.12, -0.08] }, // 次列風切
-    { n: 12, len: [0.24, 0.2], wid: 0.07, z: -0.024, from: 0.0, to: 1.0, fan: [0.1, -0.45] }, // 大雨覆
-    { n: 10, len: [0.13, 0.1], wid: 0.06, z: -0.034, from: 0.0, to: 0.95, fan: [0.15, -0.3] }, // 小雨覆
-  ];
-  for (const r of rows) {
-    for (let i = 0; i < r.n; i++) {
-      const u = i / (r.n - 1);
-      const at = curve.getPointAt(lerp(r.from, r.to, u));
-      const f = mesh(feather(lerp(r.len[0], r.len[1], u), r.wid), M.feather, w);
-      f.position.copy(at).add(new V3(0, 0, r.z));
-      f.rotation.set(0.05, 0.25 * sd, lerp(r.fan[0], r.fan[1], u) * -sd);
+  const R = new V3(0, 0, 0), E = new V3(0.2 * sd, 0.12, 0.1), Wr = new V3(0.28 * sd, 0.15, 0.33), Hd = new V3(0.34 * sd, 0.1, 0.46);
+  const lead = new THREE.CatmullRomCurve3([R, E, Wr, Hd]);
+  const out = new V3(sd, 0.35, 0.55).normalize(); // 翼の表 (外側) の向き
+  const geo = { primary: [], flight: [], covert: [] };
+  /** 羽根 1 枚: base から dir へ len、幅 wid。表側へ lift だけ浮かせ、curl で先が下へ反る */
+  const feather = (kind, base, dir, len, wid, lift, curl = 0.08, twist = 0) => {
+    const g = new THREE.PlaneGeometry(1, 1, 2, 8);
+    const d = dir.clone().normalize();
+    let side = new V3().crossVectors(out, d).normalize();
+    const n = new V3().crossVectors(d, side).normalize();
+    if (n.dot(out) < 0) { n.negate(); side.negate(); }
+    side.applyAxisAngle(d, twist);
+    const p = g.attributes.position, q = new V3();
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i), v = p.getY(i) + 0.5; // u: -0.5..0.5 (幅), v: 0 (根元)..1 (先)
+      q.copy(base).addScaledVector(d, v * len).addScaledVector(side, u * wid)
+        .addScaledVector(n, lift + wid * 0.12 * (1 - 4 * u * u) - curl * v * v * len); // 羽弁のふくらみと先の反り
+      p.setXYZ(i, q.x, q.y, q.z);
     }
+    g.computeVertexNormals();
+    geo[kind].push(g);
+  };
+  const dirLerp = (a, b, t) => a.clone().lerp(b, t).normalize();
+  const dPrim = new V3(0.2 * sd, -0.55, 0.8), dSec = new V3(0.12 * sd, -0.78, 0.6), dTer = new V3(0.02 * sd, -0.9, 0.42);
+  // 初列風切 10 枚: 手から後ろ下へ扇状に。外側ほど長く、先が分かれる
+  for (let i = 0; i < 10; i++) {
+    const u = i / 9; // 0 = 内側, 1 = 外側
+    const base = Wr.clone().lerp(Hd, u);
+    feather('primary', base, dirLerp(dSec, dPrim, 0.35 + 0.65 * u).add(new V3(0.06 * sd * u, 0, 0)), 0.58 + 0.27 * u, 0.105, 0.004 * (10 - i), 0.06, 0.25 * sd * u);
+  }
+  // 次列風切 12 枚: 前腕 (肘〜手首) から下へ
+  for (let i = 0; i < 12; i++) {
+    const u = i / 11;
+    const base = E.clone().lerp(Wr, u);
+    feather('flight', base, dirLerp(dTer, dSec, 0.4 + 0.6 * u), 0.5 + 0.06 * u, 0.115, 0.045 + 0.002 * i, 0.05);
+  }
+  // 三列風切 5 枚: 付け根寄り、背に沿って垂れる
+  for (let i = 0; i < 5; i++) {
+    const u = i / 4;
+    feather('flight', R.clone().lerp(E, 0.3 + 0.7 * u), dTer, 0.4 - 0.04 * u, 0.12, 0.07, 0.04);
+  }
+  // 雨覆: 前縁から重なる小羽 (大雨覆・中雨覆・小雨覆を 4 段)
+  const rows = [[16, 0.26, 0.095, 0.075, 0.0], [18, 0.16, 0.075, 0.088, 0.02], [18, 0.1, 0.06, 0.098, 0.04], [16, 0.07, 0.05, 0.105, 0.055]];
+  for (const [cnt, len, wid, lift, up] of rows) {
+    for (let i = 0; i < cnt; i++) {
+      const u = (i + 0.5 * (len < 0.12 ? 1 : 0)) / cnt;
+      const t = u * 0.98;
+      const base = lead.getPointAt(t).add(new V3(0, up - 0.02, -0.01));
+      const dd = t < 0.66 ? dirLerp(dTer, dSec, t / 0.66) : dirLerp(dSec, dPrim, (t - 0.66) / 0.34);
+      feather('covert', base, dd, len * (t > 0.66 ? 0.85 : 1), wid, lift + 0.0005 * i, 0.03);
+    }
+  }
+  // 小翼羽 (手首の前の小さな羽)
+  for (let i = 0; i < 3; i++) feather('covert', Wr.clone().add(new V3(0.02 * sd, 0.02, -0.03 + i * 0.02)), new V3(0.4 * sd, -0.2, 0.9), 0.12, 0.04, 0.11 + i * 0.002, 0.02);
+  // 前縁の肉 (羽に覆われた骨)
+  mesh(taper([R.clone().add(new V3(0, -0.02, -0.02)), E, Wr, Hd], (t) => 0.05 * (1 - t) + 0.018, { seg: 20, rad: 8, flat: 0.6 }), M.featherBase, w);
+  for (const k of ['primary', 'flight', 'covert']) {
+    const m = mesh(merge(geo[k]), M[k], w);
+    m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: M[k].map, alphaTest: 0.45 });
   }
   return w;
 }
@@ -466,12 +533,13 @@ export function createArcher() {
     const pts = [new V3(0.17 * s, Y(0.93), -0.02), new V3(0.12 * s, Y(0.9), 0.11), new V3(-0.05 * s, Y(0.55), 0.135), new V3(-0.15 * s, Y(0.3), 0.11), new V3(-0.17 * s, Y(0.25), 0.0)];
     mesh(taper(pts, () => 0.009, { seg: 20, rad: 6 }), M.white, chest);
   }
-  // 背の黒い大羽: 半ばたたんで後ろ下へ (肩越しの視界をふさがない)
+  // 背の黒い大羽: 肩甲骨から生え、半ば開いて後ろ下へ流す
+  const wings = [];
   for (const s of [-1, 1]) {
     const w = buildWing(M, s);
-    w.position.set(0.06 * s, Y(0.82), 0.13);
-    w.rotation.set(0.45, -0.55 * s, -0.45 * s);
+    w.position.set(0.06 * s, Y(0.8), 0.12);
     chest.add(w);
+    wings.push(w);
   }
   // 矢筒: 右腰の後ろ。革の筒に矢羽の白黒
   const quiver = new THREE.Group();
@@ -517,6 +585,9 @@ export function createArcher() {
   const W = (local, q, origin, out = new V3()) => out.copy(local).applyQuaternion(q).add(origin);
   const tmp = { sL: new V3(), sR: new V3(), hL: new V3(), hR: new V3(), eL: new V3(), eR: new V3(), nb: new V3(), hip: new V3(), head: new V3() };
   const bx = new V3(), by = new V3(), bz = new V3(), mtx = new THREE.Matrix4();
+  const fullNock = new V3(0, 0, 0), _rel = new V3();
+  let relT = 0;
+  const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const handPose = { L: { p: new V3(-0.012, -0.005, 0.072), r: [0, 0.35, Math.PI / 2 - 0.1] }, R: { p: new V3(0.075, -0.012, 0.03), r: [0, -Math.PI / 2 + 0.25, Math.PI / 2 - 0.2] } };
 
   function placeSleeve(sl, inn, s0, e0) {
@@ -548,14 +619,24 @@ export function createArcher() {
       vb.set(draw, arrowOn, dt, snap);
       handL.position.copy(handPose.L.p); handL.rotation.set(...handPose.L.r);
       handR.position.copy(vb.nock).add(handPose.R.p); handR.rotation.set(...handPose.R.r, 'YXZ');
+      // 離れ: 放った瞬間、馬手は弦を離れて矢の線に沿って後ろへ流れる (残身)
+      if (draw > 0.9) fullNock.copy(vb.nock);
+      if (snap) relT = 0.8;
+      if (relT > 0) {
+        relT = Math.max(0, relT - (dt || 0));
+        const e = smoothstep(0, 0.12, 0.8 - relT), w = smoothstep(0, 0.3, relT);
+        _rel.copy(fullNock).add(handPose.R.p).add(new V3(0.07 * e, -0.015 * e, 0.16 * e));
+        handR.position.lerp(_rel, w);
+        handR.rotation.z += 0.5 * e * w; // 指がほどける
+      }
       vb.root.updateMatrixWorld(true);
       // 腰と脚
       const hip = W(new V3(0, -0.68, 0.06), yawQ, eye, tmp.hip);
       legs.position.copy(hip);
       legs.quaternion.copy(yawQ);
       // 肩: 左肩は的の側・前、右肩は後ろ。上体は狙いに合わせて前後に傾く
-      const sL = W(new V3(-0.13, -0.235, -0.1), aimQ, eye, tmp.sL);
-      const sR = W(new V3(0.07, -0.225, 0.22), aimQ, eye, tmp.sR);
+      const sL = W(new V3(-0.06, -0.17, -0.1), aimQ, eye, tmp.sL);
+      const sR = W(new V3(0.12, -0.16, 0.16), aimQ, eye, tmp.sR);
       const nb = tmp.nb.copy(sL).add(sR).multiplyScalar(0.5);
       nb.y += 0.04;
       const hipTop = hip.clone().add(new V3(0, 0.05, 0));
@@ -569,8 +650,14 @@ export function createArcher() {
       chest.quaternion.setFromRotationMatrix(mtx);
       chest.scale.set(1, L / CL, 1);
       torso.matrix.copy(mtx).scale(new V3(1, L, 1)).setPosition(hipTop);
+      // 羽: 息づかいでかすかに上下し、放った瞬間にふわりと開く
+      const tt = performance.now() / 1000, flare = relT > 0 ? Math.sin(Math.min(1, (0.8 - relT) / 0.6) * Math.PI) : 0;
+      wings.forEach((w, i) => {
+        const sd = i ? 1 : -1;
+        w.rotation.set(0.03 * Math.sin(tt * 1.4), sd * (0.02 * Math.sin(tt * 1.4 + 0.5) + 0.18 * flare), -sd * 0.1 * flare);
+      });
       // 頭: 頬を矢のすぐ左に寄せ、顔は的へ。少し首をかしげて矢に頬づけ
-      const head = W(new V3(-0.085, 0.005, 0.07), aimQ, eye, tmp.head);
+      const head = W(new V3(-0.07, 0.03, 0.06), aimQ, eye, tmp.head);
       headPivot.position.copy(head);
       e.set(pitch - 0.05, yaw + 0.12, -0.12); headPivot.quaternion.setFromEuler(e);
       span(neck, nb, W(new V3(0, -0.07, 0.02), headPivot.quaternion, head), 0.052);
@@ -579,9 +666,9 @@ export function createArcher() {
       const hR = tmp.hR.setFromMatrixPosition(handR.matrixWorld);
       const right = new V3(1, 0, 0).applyQuaternion(aimQ), back = new V3(0, 0, 1).applyQuaternion(aimQ);
       // 弓手は的へまっすぐ。肘はわずかに外下へ
-      elbow(sL, hL, 0.33, 0.31, right.clone().negate().add(new V3(0, -0.4, 0)), tmp.eL);
+      elbow(sL, hL, 0.32, 0.3, right.clone().negate().add(new V3(0, -0.4, 0)), tmp.eL);
       // 馬手: 肘は矢の延長線の後ろ、肩の高さへ張る (引くほど高く)
-      elbow(sR, hR, 0.31, 0.29, back.clone().addScaledVector(right, 0.55).add(new V3(0, 0.1 + draw * 0.25, 0)), tmp.eR);
+      elbow(sR, hR, 0.29, 0.27, back.clone().addScaledVector(right, 0.5).add(new V3(0, -0.05 + 0.1 * draw, 0)), tmp.eR);
       span(A.uL, sL, tmp.eL, 0.052); span(A.fL, tmp.eL, hL, 0.043);
       span(A.uR, sR, tmp.eR, 0.052); span(A.fR, tmp.eR, hR, 0.043);
       J.sL.position.copy(sL); J.sL.scale.setScalar(0.064);
