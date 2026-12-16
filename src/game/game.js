@@ -16,7 +16,8 @@ const ROUND_T = 180; // 秒
 const ARROWS = 24;
 const ARROW_V = 62; // 初速 m/s
 const G = 9.8;
-const RELOAD_T = 1.15;
+const RELOAD_T = 0.8; // 次の矢を番えるまで
+const DRAW_T = 0.9; // SHOT を押してから引き絞って放つまで (この間も獲物は動く)
 const PITCH_MIN = -15 * DEG, PITCH_MAX = 45 * DEG;
 const EYE = 0.95; // 水面からの目の高さ (舟の中で膝をつく)
 const SENS = 0.0022;
@@ -639,18 +640,25 @@ export function createGame({ scene, camera, renderer, T, env }) {
   rippleGeo.rotateX(-Math.PI / 2);
   const windVec = new V3();
 
+  // SHOT: 押した瞬間に照準の○が指す点を狙いと決め、弓を引き絞ってから (DRAW_T 秒後) 放つ
+  let drawing = null;
   function fire() {
-    if (mode !== 'play') return;
+    if (mode !== 'play' || drawing) return;
     if (reload > 0) { sfx.empty(); return; }
     if (arrowsLeft <= 0) { flash('矢が尽きた'); return; }
+    rangeFind();
+    const target = eyeW.clone().addScaledVector(aimF, isFinite(ray.d) && ray.d > 0 ? Math.min(ray.d, 250) : 150);
+    drawing = { t: 0, target };
+    sfx.draw();
+  }
+  function release(target) {
     arrowsLeft--; shots++;
     reload = RELOAD_T;
     const obj = makeArrow();
     // 射手が見えていれば弓の矢摺から、一人称なら目の少し前から
     const p = archer.root.visible ? archer.restWorld() : eyeW.clone().addScaledVector(aimF, 0.6).add(new V3(0, -0.05, 0));
-    // 照準の○に重ねた所 (獲物・岸・水面。空なら 150m 先) に届くよう、落下と風を見込んで放つ角度を自動で決める
-    rangeFind();
-    const dir = ballistic(p, _ac.copy(eyeW).addScaledVector(aimF, isFinite(ray.d) && ray.d > 0 ? Math.min(ray.d, 250) : 150));
+    // 押したときに○に重ねた所 (獲物・岸・水面。空なら 150m 先) に届くよう、落下と風を見込んで放つ角度を自動で決める
+    const dir = ballistic(p, target);
     obj.position.copy(p).addScaledVector(dir, -0.85);
     obj.lookAt(_a.copy(obj.position).sub(dir));
     scene.add(obj);
@@ -1077,7 +1085,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
   }
   function resetRound() {
     clearRound();
-    elapsed = 0; timeLeft = ROUND_T; arrowsLeft = ARROWS; score = 0; shots = 0; hits = 0; reload = 0.4; longest = 0;
+    elapsed = 0; timeLeft = ROUND_T; arrowsLeft = ARROWS; score = 0; shots = 0; hits = 0; reload = 0.4; longest = 0; drawing = null;
     tally.stag = tally.doe = tally.horse = 0;
     spawnT = 2.5;
     horseAt = Math.random() < 0.85 ? rand(30, ROUND_T - 70) : -1;
@@ -1473,11 +1481,14 @@ export function createGame({ scene, camera, renderer, T, env }) {
       const k = 1 - reload / RELOAD_T;
       const arrowOn = arrowsLeft > 0 && k > 0.25;
       if (reload > 0 && k > 0.25 && k - dt / RELOAD_T <= 0.25) sfx.nock();
-      if (reload > 0 && k > 0.38 && k - dt / RELOAD_T <= 0.38) sfx.draw();
-      drawAmt = arrowOn ? smoothstep(0.35, 0.95, k) : 0;
-      viewBow.set(drawAmt, arrowOn && drawAmt > 0.12, dt);
+      if (drawing) {
+        drawing.t += dt;
+        drawAmt = 0.1 + 0.9 * smoothstep(0, DRAW_T, drawing.t);
+        if (drawing.t >= DRAW_T) { const tg = drawing.target; drawing = null; release(tg); }
+      } else drawAmt = arrowOn ? 0.1 * smoothstep(0.25, 0.6, k) : 0;
+      viewBow.set(drawAmt, arrowOn && (drawAmt > 0.05 || !!drawing), dt);
       viewBow.root.position.set(0, Math.sin(clock * 1.6) * 0.004, 0);
-      archerArrow = arrowOn && drawAmt > 0.12;
+      archerArrow = arrowOn && drawAmt > 0.05;
       // 照準線の交わる距離を、狙った先までの距離へなめらかに寄せる (近すぎると目盛りがずれるので 25m 以上)
       aimD += (clamp(ray.d > 0 && isFinite(ray.d) ? ray.d : 80, 25, 160) - aimD) * Math.min(1, dt * 3);
       sfx.ambient(scenery.wind * gust, scenery.season, scenery.hour, player.vel.length());
@@ -1514,7 +1525,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     ui.dist.textContent = ray.d < 400 ? `${Math.round(ray.d)} m${ray.what ? ' ' + NAMES[ray.what.kind] : ''}` : '— m';
     ui.dist.classList.toggle('on', !!ray.what);
     ui.reload.style.width = `${(1 - reload / RELOAD_T) * 100}%`;
-    ui.reload.parentElement.classList.toggle('ready', reload <= 0 && arrowsLeft > 0);
+    ui.reload.parentElement.classList.toggle('ready', reload <= 0 && !drawing && arrowsLeft > 0);
     // 風: 画面上の向き
     const wx = Math.cos(scenery.windDir), wz = Math.sin(scenery.windDir);
     const lx = wx * Math.cos(player.yaw) - wz * Math.sin(player.yaw);
@@ -1537,6 +1548,19 @@ export function createGame({ scene, camera, renderer, T, env }) {
     hctx.fillRect(cx - 1, cy - 1, 2, 2);
     hctx.font = '11px system-ui, sans-serif';
     hctx.textBaseline = 'middle';
+    // 引いている間: 押したときに狙った点に印。輪が締まりきると放つ
+    if (drawing) {
+      const q = drawing.target.clone().project(camera);
+      if (q.z < 1) {
+        const x = (q.x * 0.5 + 0.5) * W, y = (-q.y * 0.5 + 0.5) * H;
+        const u = Math.min(1, drawing.t / DRAW_T);
+        hctx.strokeStyle = 'rgba(255,120,90,0.95)';
+        hctx.lineWidth = 2;
+        hctx.beginPath(); hctx.arc(x, y, 6 + 22 * (1 - u), 0, Math.PI * 2); hctx.stroke();
+        hctx.beginPath(); hctx.moveTo(x - 4, y); hctx.lineTo(x + 4, y); hctx.moveTo(x, y - 4); hctx.lineTo(x, y + 4); hctx.stroke();
+        hctx.lineWidth = 1.5;
+      }
+    }
     // 画面外の獲物を示す印
     for (const a of animals) {
       if (a.state === 'gone' || a.state === 'hit' || a.alpha < 0.3) continue;
@@ -1641,7 +1665,9 @@ export function createGame({ scene, camera, renderer, T, env }) {
       const dh = a.spheres[0] ? a.spheres[0].c.y - eyeW.y : 0;
       player.pitch = Math.atan2(dh, d) + extraPitch;
     },
-    fire: () => { reload = 0; fire(); },
+    fire: () => { reload = 0; fire(); if (drawing) { const tg = drawing.target; drawing = null; release(tg); } }, // テスト用: 引かずに即放つ
+    press: () => { reload = 0; fire(); },
+    get drawing() { return drawing; },
     step: (dt = 1 / 30, n = 1) => { for (let i = 0; i < n; i++) update(dt); },
     get animals() { return animals; },
     get flying() { return flying; },
