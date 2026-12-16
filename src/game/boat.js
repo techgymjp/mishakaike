@@ -148,6 +148,7 @@ export function makeArrow() {
  * カメラ空間に置く弓 (右利き: 左手で弓を握り、右手で弦を顎まで引く)
  * 弓のローカル座標: 握り = 原点, +y = 上, +z = 射手側
  */
+const NEG_Z = new THREE.Vector3(0, 0, -1);
 export function createViewBow({ fletch = false, pos = [-0.17, -0.085, -0.78] } = {}) {
   const root = new THREE.Group();
   const bow = new THREE.Group();
@@ -222,8 +223,8 @@ export function createViewBow({ fletch = false, pos = [-0.17, -0.085, -0.78] } =
       restW.set(0.018, 0.05, 0).applyMatrix4(bow.matrix); // 矢摺籐 (握りの上、左側)
       arrow.visible = arrowOn;
       arrow.position.copy(nockW);
-      // 矢の先 (-z) を矢摺へ向ける (= 照準の方向)
-      arrow.lookAt(tmp.copy(nockW).multiplyScalar(2).sub(restW));
+      // 矢の先 (-z) を矢摺へ向ける (= 照準の方向)。root 空間で向きを決める (root が回っていても正しく)
+      arrow.quaternion.setFromUnitVectors(NEG_Z, tmp.subVectors(restW, nockW).normalize());
     },
   };
 }
