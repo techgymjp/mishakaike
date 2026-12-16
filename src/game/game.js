@@ -22,7 +22,7 @@ const SENS = 0.0022;
 const PINS = [25, 50, 75, 100, 125];
 const NAMES = { stag: '牡鹿', doe: '雌鹿', horse: '白馬' };
 const rand = (a, b) => a + Math.random() * (b - a);
-const IS_TOUCH = matchMedia('(pointer: coarse)').matches;
+const IS_TOUCH = matchMedia('(pointer: coarse)').matches || /[?&]touch\b/.test(location.search);
 
 export function createGame({ scene, camera, renderer, T, env }) {
   const $ = (id) => document.getElementById(id);
@@ -34,7 +34,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     pause: $('gPause'), resume: $('gResume'), quit: $('gQuit'),
     result: $('gResult'), rScore: $('rScore'), rDetail: $('rDetail'), rBest: $('rBest'), rScene: $('rScene'),
     again: $('gAgain'), toTitle: $('gToTitle'), canvas: $('gCanvas'), pops: $('gPops'),
-    flashFx: $('gFlash'), bgm: $('gBgm'), banner: $('gBanner'), joy: $('joy'), knob: $('knob'), fireBtn: $('fireBtn'), zoomBtn: $('zoomBtn'), backToGame: $('backToGame'),
+    flashFx: $('gFlash'), bgm: $('gBgm'), banner: $('gBanner'), joy: $('joy'), knob: $('knob'), aimJoy: $('aimJoy'), aimKnob: $('aimKnob'), fireBtn: $('fireBtn'), zoomBtn: $('zoomBtn'), backToGame: $('backToGame'),
   };
   const hctx = ui.canvas.getContext('2d');
   const canvas = renderer.domElement;
@@ -1004,48 +1004,78 @@ export function createGame({ scene, camera, renderer, T, env }) {
   });
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
-  // タッチ: 左=移動スティック, 右=視点スワイプ, FIRE / ZOOM ボタン
-  const joy = { x: 0, y: 0, mag: 0, id: null, ox: 0, oy: 0 };
-  let lookId = null, lookX = 0, lookY = 0;
-  canvas.addEventListener('touchstart', (e) => {
+  // タッチ: ナスカ式ツインスティック
+  //   左スティック: 上下=前進/後退, 左右=左右へ平行移動
+  //   右スティック: 向き (照準) — 倒した量に応じて旋回・仰角を変える
+  //   SHOT ボタン: 射る / 遠 ボタン: 遠見
+  const R_STICK = 56;
+  class Stick {
+    constructor(base, knob) { this.base = base; this.knob = knob; this.x = 0; this.y = 0; this.mag = 0; this.id = null; this.ox = 0; this.oy = 0; }
+    begin(t) {
+      this.id = t.identifier;
+      // 押した場所にスティックが来る (画面端ははみ出さない)
+      this.ox = clamp(t.clientX, R_STICK + 8, innerWidth - R_STICK - 8);
+      this.oy = clamp(t.clientY, R_STICK + 8, innerHeight - R_STICK - 8);
+      this.base.style.left = `${this.ox}px`; this.base.style.top = `${this.oy}px`;
+      this.base.style.right = this.base.style.bottom = 'auto';
+      this.base.classList.add('on');
+      this.move(t);
+    }
+    move(t) {
+      let dx = (t.clientX - this.ox) / R_STICK, dy = (t.clientY - this.oy) / R_STICK;
+      const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+      this.x = dx; this.y = dy; this.mag = Math.min(1, m);
+      this.knob.style.transform = `translate(${dx * R_STICK * 0.72}px,${dy * R_STICK * 0.72}px)`;
+    }
+    end() {
+      this.id = null; this.x = this.y = this.mag = 0;
+      this.knob.style.transform = '';
+      this.base.classList.remove('on');
+      this.base.style.left = this.base.style.top = this.base.style.right = this.base.style.bottom = '';
+    }
+  }
+  const joy = new Stick(ui.joy, ui.knob);
+  const aimStick = new Stick(ui.aimJoy, ui.aimKnob);
+  const ctlTouchStart = (e) => {
     if (mode !== 'play') return;
     audioOn();
     for (const t of e.changedTouches) {
-      if (t.clientX < innerWidth * 0.45 && joy.id === null) {
-        joy.id = t.identifier; joy.ox = t.clientX; joy.oy = t.clientY;
-        ui.joy.style.left = `${t.clientX}px`; ui.joy.style.top = `${t.clientY}px`; ui.joy.classList.add('on');
-      } else if (lookId === null) { lookId = t.identifier; lookX = t.clientX; lookY = t.clientY; }
+      if (t.clientX < innerWidth * 0.45) { if (joy.id === null) joy.begin(t); }
+      else if (aimStick.id === null) aimStick.begin(t);
     }
     e.preventDefault();
-  }, { passive: false });
+  };
+  canvas.addEventListener('touchstart', ctlTouchStart, { passive: false });
   canvas.addEventListener('touchmove', (e) => {
     if (mode !== 'play') return;
     for (const t of e.changedTouches) {
-      if (t.identifier === joy.id) {
-        let dx = (t.clientX - joy.ox) / 55, dy = (t.clientY - joy.oy) / 55;
-        const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
-        joy.x = dx; joy.y = dy; joy.mag = Math.min(1, m);
-        ui.knob.style.transform = `translate(${dx * 40}px,${dy * 40}px)`;
-      } else if (t.identifier === lookId) {
-        const k = 1 - player.zoom * 0.6;
-        player.yaw -= (t.clientX - lookX) * 0.005 * k;
-        player.pitch = clamp(player.pitch - (t.clientY - lookY) * 0.004 * k, PITCH_MIN, PITCH_MAX);
-        lookX = t.clientX; lookY = t.clientY;
-      }
+      if (t.identifier === joy.id) joy.move(t);
+      else if (t.identifier === aimStick.id) aimStick.move(t);
     }
     e.preventDefault();
   }, { passive: false });
   const endTouch = (e) => {
     for (const t of e.changedTouches) {
-      if (t.identifier === joy.id) { joy.id = null; joy.x = joy.y = joy.mag = 0; ui.knob.style.transform = ''; ui.joy.classList.remove('on'); }
-      if (t.identifier === lookId) lookId = null;
+      if (t.identifier === joy.id) joy.end();
+      if (t.identifier === aimStick.id) aimStick.end();
     }
   };
   canvas.addEventListener('touchend', endTouch);
   canvas.addEventListener('touchcancel', endTouch);
-  ui.fireBtn.addEventListener('touchstart', (e) => { e.preventDefault(); audioOn(); fire(); }, { passive: false });
+  ui.fireBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault(); audioOn(); fire();
+    ui.fireBtn.classList.add('down'); setTimeout(() => ui.fireBtn.classList.remove('down'), 120);
+  }, { passive: false });
   ui.fireBtn.addEventListener('click', () => fire());
   ui.zoomBtn.addEventListener('touchstart', (e) => { e.preventDefault(); player.zoomHeld = !player.zoomHeld; ui.zoomBtn.classList.toggle('on', player.zoomHeld); }, { passive: false });
+  // 右スティックの効き: 小さく倒すと微調整, 大きく倒すと素早く振り向く
+  function updateAimStick(dt) {
+    if (aimStick.id === null) return;
+    const curve = (v) => Math.sign(v) * Math.pow(Math.abs(v), 2.2);
+    const k = 1 - player.zoom * 0.65;
+    player.yaw -= curve(aimStick.x) * 1.7 * k * dt;
+    player.pitch = clamp(player.pitch - curve(aimStick.y) * 0.45 * k * dt, PITCH_MIN, PITCH_MAX);
+  }
 
   if (IS_TOUCH) document.body.classList.add('touch');
   addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
@@ -1078,6 +1108,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     const kPitch = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
     player.yaw += kTurn * 1.2 * dt;
     player.pitch = clamp(player.pitch + kPitch * 0.12 * dt, PITCH_MIN, PITCH_MAX);
+    updateAimStick(dt);
     let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x;
     let mz = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - joy.y;
     const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
@@ -1085,7 +1116,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     const vmax = sprint ? 4.2 : 2.3;
     fwd.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
     right.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
-    tgt.set(0, 0, 0).addScaledVector(fwd, mz * vmax).addScaledVector(right, mx * vmax * 0.7);
+    tgt.set(0, 0, 0).addScaledVector(fwd, mz * vmax).addScaledVector(right, mx * vmax * 0.85);
     // 舟は惰性で滑る
     player.vel.lerp(tgt, Math.min(1, dt * (ml > 0 ? 1.3 : 0.45)));
     // 風に少し流される

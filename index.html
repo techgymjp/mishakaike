@@ -50,7 +50,7 @@
       <div id="gBest"></div>
       <div class="howto">
         <span class="pc">クリックで視点固定 · マウス: 狙う · クリック/Space: 射る · ホイール/↑↓: 仰角の微調整 · 右ボタン/Z: 遠見 · WASD: 漕ぐ (Shift: 力漕) · P: 一時停止 · M: 消音 · B: BGM</span>
-        <span class="touch">左を押して漕ぐ · 右をなぞって狙う · 射 ボタンで放つ · 遠 で遠見</span>
+        <span class="touch">左スティック: 上下で前進・後退 / 左右で平行移動 · 右スティック: 向き (照準) · SHOT: 射る · 遠: 遠見</span>
         <br />照準の下の目盛り (25〜125) は距離ごとの狙い位置。矢は落ち、風に流される。
       </div>
     </section>
@@ -69,8 +69,9 @@
       </div>
       <div class="reload"><div id="gReload"></div></div>
       <div id="gMsg"></div>
-      <div id="joy"><div id="knob"></div></div>
-      <button id="fireBtn">射</button>
+      <div id="joy" class="stick"><div id="knob" class="knob"></div><span class="lbl">移動</span></div>
+      <div id="aimJoy" class="stick"><div id="aimKnob" class="knob"></div><span class="lbl">照準</span></div>
+      <button id="fireBtn">SHOT</button>
       <button id="zoomBtn">遠</button>
     </section>
 
