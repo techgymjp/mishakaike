@@ -1321,7 +1321,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
 
   // ------------------------------------------------------------ シェア
   let lastResult = null;
-  const SHARE_URL = 'https://techgymjp.github.io/mishakaike/';
+  const SHARE_URL = 'https://techgym.jp/column/claude-code-game-mishakaike/';
   const shareText = () => {
     const R = lastResult || { score: 0, stag: 0, doe: 0, horse: 0 };
     return t(R.fell ? 'share.textOver' : 'share.text', { score: R.score.toLocaleString(), stag: R.stag, doe: R.doe, horse: R.horse }) +
