@@ -70,13 +70,13 @@ const SPHERE = new THREE.SphereGeometry(1, 14, 10);
 
 /** 種類ごとの寸法 (m)。前方 = +z, 原点 = 地面 */
 const KINDS = {
-  stag: { // ニホンジカのオス (冬毛: 灰褐色)
-    back: 0x5e4a3a, belly: 0x9c8a74, leg: 0x6a5644, legLow: 0x4a3c30, hoof: 0x1e1a18, rump: 0xf1ede6,
+  stag: { // ニホンジカのオス (夏毛: 明るい赤褐色に白い鹿の子斑。森の中でも見つけやすく)
+    back: 0xa45f30, belly: 0xe6cca4, leg: 0x95603a, legLow: 0x6e4a30, spots: true, hoof: 0x1e1a18, rump: 0xf1ede6,
     s: 2.42, legUp: 0.31, legLo: 0.38, bodyL: 0.55, bodyW: 0.16, bodyH: 0.22,
     neckL: 0.5, neckW: 0.062, neckRest: 0.38, headL: 0.27, antler: true, score: 150,
   },
-  doe: { // メス (やや小さく淡い)
-    back: 0x6e5641, belly: 0xb09c84, leg: 0x7a6450, legLow: 0x56463a, hoof: 0x1e1a18, rump: 0xf1ede6,
+  doe: { // メス (やや小さく、明るい黄褐色)
+    back: 0xbb7440, belly: 0xeed6b0, leg: 0xa87048, legLow: 0x7a5236, spots: true, hoof: 0x1e1a18, rump: 0xf1ede6,
     s: 2.09, legUp: 0.3, legLo: 0.37, bodyL: 0.52, bodyW: 0.145, bodyH: 0.2,
     neckL: 0.45, neckW: 0.05, neckRest: 0.4, headL: 0.25, antler: false, score: 100,
   },
@@ -131,7 +131,23 @@ export class Quadruped {
     this.root.add(body);
 
     add(body, loft(bodySecs(K, horse), 'z', K.back, K.belly), VC);
-    if (K.rump) add(body, SPHERE, mat(K.rump), [0, K.bodyH * 0.18, -K.bodyL * 0.97], [0.25, 0, 0], [K.bodyW * 0.58, K.bodyH * 0.6, 0.035]);
+    if (K.rump) add(body, SPHERE, mat(K.rump), [0, K.bodyH * 0.12, -K.bodyL * 0.97], [0.25, 0, 0], [K.bodyW * 0.8, K.bodyH * 0.78, 0.045]);
+    if (K.spots) {
+      // 鹿の子斑: 背の両側に白い点を並べる
+      const secs = bodySecs(K, false);
+      const sm = mat(0xf6efe2);
+      let n = 0;
+      for (let i = 2; i < secs.length - 2; i++) {
+        const a0 = secs[i], a1 = secs[i + 1];
+        for (const f of [0, 0.5]) {
+          const t = a0.t + (a1.t - a0.t) * f, w = a0.w + (a1.w - a0.w) * f, h = a0.h + (a1.h - a0.h) * f, o = a0.o + (a1.o - a0.o) * f;
+          for (const ang of [0.55, 0.95]) for (const sd of [-1, 1]) {
+            const a = ang + ((n++ * 0.37) % 0.18) - 0.09;
+            add(body, SPHERE, sm, [Math.sin(a) * w * sd * 1.01, Math.cos(a) * h * 0.92 * 1.01 + o, t + (f ? 0.01 : -0.01) * sd], [0, 0, 0], [0.016, 0.016, 0.016]);
+          }
+        }
+      }
+    }
 
     // 尾
     const tail = (this.tail = new THREE.Group());
@@ -239,6 +255,17 @@ export class Quadruped {
     this.phase = Math.random() * 6.28;
     this.alpha = 1;
     this.animate(0, 0, 0, 0, 0);
+    if (!horse) {
+      // 鹿は日陰でも沈まないよう、毛色をほんのり自発光させる
+      const back = lin(K.back);
+      this.root.traverse((o) => {
+        if (!o.isMesh) return;
+        o.material = o.material.clone();
+        o.userData.ownMat = true;
+        o.userData.emBase = (o.material.vertexColors ? back : o.material.color).clone();
+        o.material.emissive = o.userData.emBase.clone().multiplyScalar(0.3);
+      });
+    }
     if (horse) {
       // 白馬は自前の材質を持ち、ほのかに発光する (光を溜めると強く光る)
       this.root.traverse((o) => {
@@ -299,6 +326,13 @@ export class Quadruped {
     const hd = (this.kind === 'horse' ? 1.65 : 1.62) - headDown * 0.95;
     this.head.rotation.x += (hd - this.head.rotation.x) * k;
     this.tail.rotation.x = (this.kind === 'horse' ? 0.15 : -0.2) + Math.sin(ph * 2) * (gait === 2 ? 0.3 : 0.06) + (gait === 2 && this.kind !== 'horse' ? -0.8 : 0);
+  }
+
+  /** 鹿を照らす強さ (日中 0.3、暗くなるほど強く: 夕暮れや夜でも姿が見えるように) */
+  setLit(k) {
+    if (this.kind === 'horse' || Math.abs(k - (this.lit || 0)) < 0.01) return;
+    this.lit = k;
+    this.root.traverse((o) => { if (o.isMesh && o.userData.emBase) o.material.emissive.copy(o.userData.emBase).multiplyScalar(k); });
   }
 
   /** 発光 0..1 (白馬) */

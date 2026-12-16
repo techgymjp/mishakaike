@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Quadruped, ANIMAL_KINDS } from './animals.js';
 import { createBoat, createViewBow, makeArrow } from './boat.js';
+import { createArcher } from './archer.js';
 import { sfx, initAudio, toggleMute } from './audio.js';
 import { randomScenery, describe } from './scenery.js';
 import { music } from './music.js';
@@ -17,7 +18,7 @@ const ARROW_V = 62; // 初速 m/s
 const G = 9.8;
 const RELOAD_T = 1.15;
 const PITCH_MIN = -15 * DEG, PITCH_MAX = 45 * DEG;
-const EYE = 1.22; // 水面からの目の高さ (舟に座る)
+const EYE = 0.95; // 水面からの目の高さ (舟の中で膝をつく)
 const SENS = 0.0022;
 const PINS = [25, 50, 75, 100, 125];
 const NAMES = { stag: '牡鹿', doe: '雌鹿', horse: '白馬' };
@@ -27,8 +28,8 @@ const IS_TOUCH = matchMedia('(pointer: coarse)').matches || /[?&]touch\b/.test(l
 export function createGame({ scene, camera, renderer, T, env }) {
   const $ = (id) => document.getElementById(id);
   const ui = {
-    root: $('game'), title: $('gTitle'), scene: $('gScene'), sceneWind: $('gSceneWind'), poem: $('gPoem'),
-    start: $('gStart'), reroll: $('gReroll'), viewer: $('gViewer'), best: $('gBest'),
+    root: $('game'), title: $('gTitle'), help: $('gHelp'), helpBtn: $('gHowBtn'), helpBack: $('gHelpBack'), scene: $('gScene'), sceneWind: $('gSceneWind'), poem: $('gPoem'),
+    start: $('gStart'), best: $('gBest'),
     hud: $('gHud'), score: $('gScore'), time: $('gTime'), arrows: $('gArrows'), elev: $('gElev'), az: $('gAz'),
     dist: $('gDist'), wind: $('gWind'), windArrow: $('gWindArrow'), msg: $('gMsg'), reload: $('gReload'),
     pause: $('gPause'), resume: $('gResume'), quit: $('gQuit'),
@@ -65,6 +66,12 @@ export function createGame({ scene, camera, renderer, T, env }) {
   vmScene.add(vmHemi, vmSun, vmCam);
   const viewBow = createViewBow();
   vmCam.add(viewBow.root);
+  // 後ろから見る射手 (ナスカと同じく肩越しのカメラ)。V で一人称と切り替え
+  const archer = createArcher();
+  scene.add(archer.root);
+  let thirdPerson = localStorage.getItem('mishaka_view') !== 'first';
+  const eyeW = new V3(), aimF = new V3();
+  let aimD = 60; // 照準線が交わる距離 (カメラは肩の後ろから、矢の線上のこの点を見る)
 
   // ------------------------------------------------------------ 地形ユーティリティ
   const sdf = (x, yN) => T.field(T.pondSdf, x, yN);
@@ -425,6 +432,8 @@ export function createGame({ scene, camera, renderer, T, env }) {
         this.q.glow(1);
         if (this.t > 0.5) emitFrom(this, dt * 220);
       }
+      // 暗いほど鹿を照らす (日中 0.3 → 夜 1.0)
+      this.q.setLit(0.3 + 0.7 * darkness);
       this.q.setOpacity(Math.max(0.01, Math.round(this.alpha * 20) / 20));
       this.q.root.visible = this.alpha > 0.02;
       this.q.root.updateMatrixWorld(true);
@@ -573,18 +582,19 @@ export function createGame({ scene, camera, renderer, T, env }) {
     if (arrowsLeft <= 0) { flash('矢が尽きた'); return; }
     arrowsLeft--; shots++;
     reload = RELOAD_T;
-    const dir = new V3();
-    camera.getWorldDirection(dir);
+    const dir = aimF.clone();
     const obj = makeArrow();
-    const p = camera.position.clone().addScaledVector(dir, 0.6).add(new V3(0, -0.05, 0));
+    // 射手が見えていれば弓の矢摺から、一人称なら目の少し前から
+    const p = archer.root.visible ? archer.restWorld() : eyeW.clone().addScaledVector(dir, 0.6).add(new V3(0, -0.05, 0));
     obj.position.copy(p).addScaledVector(dir, -0.85);
     obj.lookAt(_a.copy(obj.position).sub(dir));
     scene.add(obj);
-    const A = { obj, p, v: dir.multiplyScalar(ARROW_V), t: 0, from: camera.position.clone() };
+    const A = { obj, p, v: dir.multiplyScalar(ARROW_V), t: 0, from: eyeW.clone() };
     flying.push(A);
     trails.push(makeTrail(A));
     sfx.release();
     viewBow.set(0, false, 0, true);
+    archer.update(eyeW, player.yaw, player.pitch, 0, false, 0, true);
     drawAmt = 0;
   }
 
@@ -716,14 +726,14 @@ export function createGame({ scene, camera, renderer, T, env }) {
   }
 
   // ------------------------------------------------------------ 矢の尾 (彗星のような光の帯)
-  const TRAIL_N = 56;
+  const TRAIL_N = 40;
   const trails = [];
-  const trailMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
-  const headMat = new THREE.SpriteMaterial({ color: 0xfff2c8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  // 矢の通り道: 矢と同じくらいの細い白い筋 (光らせない)。遠くでも 1px ほどは見えるよう、距離で少し太らせる
+  const trailMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   function makeTrail(A) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL_N * 2 * 3), 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TRAIL_N * 2 * 3), 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TRAIL_N * 2 * 4), 4));
     const idx = [];
     for (let i = 0; i < TRAIL_N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     geo.setIndex(idx);
@@ -732,19 +742,13 @@ export function createGame({ scene, camera, renderer, T, env }) {
     mesh.frustumCulled = false;
     mesh.renderOrder = 7;
     scene.add(mesh);
-    const head = new THREE.Sprite(headMat.clone());
-    head.material.map = glowTex;
-    head.renderOrder = 8;
-    scene.add(head);
-    return { A, pts: [], mesh, head, fade: 1, sparkT: 0 };
+    return { A, pts: [], mesh, fade: 1 };
   }
   function disposeTrail(tr) {
-    scene.remove(tr.mesh); scene.remove(tr.head);
-    tr.mesh.geometry.dispose(); tr.head.material.dispose();
+    scene.remove(tr.mesh);
+    tr.mesh.geometry.dispose();
   }
   const _side = new V3(), _tan = new V3(), _toCam = new V3();
-  const TAIL_HEAD = new THREE.Color(1, 0.95, 0.75), TAIL_MID = new THREE.Color(0.55, 1, 0.9), TAIL_END = new THREE.Color(0.25, 0.45, 1);
-  const _tc = new THREE.Color();
   function updateTrails(dt) {
     for (let k = trails.length - 1; k >= 0; k--) {
       const tr = trails[k];
@@ -752,18 +756,10 @@ export function createGame({ scene, camera, renderer, T, env }) {
       if (alive) {
         tr.pts.unshift(tr.A.p.clone());
         if (tr.pts.length > TRAIL_N) tr.pts.pop();
-        // 尾からこぼれる光の粒
-        tr.sparkT += dt;
-        while (tr.sparkT > 0.02) {
-          tr.sparkT -= 0.02;
-          const q = tr.pts[Math.min(tr.pts.length - 1, Math.floor(Math.random() * 6))];
-          emit(q, _ab.set((Math.random() - 0.5) * 1.2, (Math.random() - 0.2) * 1.2, (Math.random() - 0.5) * 1.2), rand(0.4, 0.9), rand(0.06, 0.14), PCOLS[Math.floor(Math.random() * 3)]);
-        }
       } else {
-        // 着弾後: 尾が縮みながら消える
-        tr.fade -= dt * 1.6;
-        if (tr.pts.length > 2) tr.pts.pop();
-        if (tr.pts.length > 2) tr.pts.pop();
+        // 止まったら尾は手早く縮んで消える
+        tr.fade -= dt * 3;
+        for (let j = 0; j < 3 && tr.pts.length > 2; j++) tr.pts.pop();
       }
       if (tr.fade <= 0 || (!alive && tr.pts.length < 2)) { disposeTrail(tr); trails.splice(k, 1); continue; }
       if (tr.pts.length < 2) continue;
@@ -776,26 +772,16 @@ export function createGame({ scene, camera, renderer, T, env }) {
         _side.crossVectors(_tan, _toCam);
         if (_side.lengthSq() < 1e-4) _side.crossVectors(_tan, UP);
         _side.normalize();
-        const u = i / (TRAIL_N - 1); // 0 = 先頭
-        // 遠くでも見えるよう、距離に応じて太くする
+        const u = i / (TRAIL_N - 1); // 0 = 先頭 (矢)
         const dCam = camera.position.distanceTo(p);
-        const w = (0.05 + 0.4 * Math.pow(1 - u, 0.6) * Math.min(1, u * 8 + 0.3)) * (0.6 + dCam * 0.012);
+        const w = Math.max(0.007, dCam * 0.0009) * (1 - u * 0.5);
         P.set([p.x + _side.x * w, p.y + _side.y * w, p.z + _side.z * w, p.x - _side.x * w, p.y - _side.y * w, p.z - _side.z * w], i * 6);
-        if (u < 0.3) _tc.copy(TAIL_HEAD).lerp(TAIL_MID, u / 0.3); else _tc.copy(TAIL_MID).lerp(TAIL_END, (u - 0.3) / 0.7);
-        // 目の前 (放った直後) は眩しくならないよう消す
-        const a = Math.pow(1 - u, 1.4) * tr.fade * (alive ? 1 : 0.8) * smoothstep(3, 10, dCam);
-        C.set([_tc.r * a, _tc.g * a, _tc.b * a, _tc.r * a, _tc.g * a, _tc.b * a], i * 6);
+        const a = 0.55 * Math.pow(1 - u, 1.6) * Math.max(0, tr.fade) * smoothstep(1.5, 5, dCam);
+        C.set([0.93, 0.95, 0.96, a, 0.93, 0.95, 0.96, a], i * 8);
       }
       tr.mesh.geometry.setDrawRange(0, (n - 1) * 6);
       tr.mesh.geometry.attributes.position.needsUpdate = true;
       tr.mesh.geometry.attributes.color.needsUpdate = true;
-      // 先頭の光
-      tr.head.visible = alive;
-      if (alive) {
-        tr.head.position.copy(tr.A.p);
-        tr.head.scale.setScalar(0.5 + camera.position.distanceTo(tr.A.p) * 0.025);
-        tr.head.material.opacity = 0.9;
-      }
     }
   }
 
@@ -1023,6 +1009,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
 
   function show(which) {
     ui.title.classList.toggle('on', which === 'title');
+    ui.help.classList.toggle('on', which === 'help');
     ui.pause.classList.toggle('on', which === 'pause');
     ui.result.classList.toggle('on', which === 'result');
     ui.hud.classList.toggle('on', which === 'hud');
@@ -1117,6 +1104,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
       if (e.code.startsWith('Arrow')) e.preventDefault();
       if (e.code === 'KeyP') { setMode('paused'); if (document.pointerLockElement) document.exitPointerLock(); }
     }
+    if (e.code === 'KeyV') { thirdPerson = !thirdPerson; localStorage.setItem('mishaka_view', thirdPerson ? 'third' : 'first'); flash(thirdPerson ? '後ろからの視点' : '射手の目の視点'); }
     if (e.code === 'KeyM') flash(toggleMute() ? '消音' : '音あり');
     if (e.code === 'KeyB') { const o = music.toggle(); flash(o ? 'BGM 入' : 'BGM 切'); updateBgmBtn(); }
   });
@@ -1208,12 +1196,8 @@ export function createGame({ scene, camera, renderer, T, env }) {
   ui.bgm.onclick = () => { audioOn(); music.toggle(); updateBgmBtn(); };
   ui.root.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') { audioOn(); sfx.click(); } });
   ui.start.onclick = () => startRound(false);
-  ui.reroll.onclick = async () => {
-    ui.reroll.disabled = true;
-    await applyScenery(randomScenery(Math.random, scenery));
-    ui.reroll.disabled = false;
-  };
-  ui.viewer.onclick = () => setMode('off');
+  ui.helpBtn.onclick = () => show('help');
+  ui.helpBack.onclick = () => show('title');
   ui.backToGame.onclick = () => setMode('title');
   ui.resume.onclick = () => { setMode('play'); requestLock(); };
   ui.quit.onclick = () => { clearRound(); setMode('title'); };
@@ -1221,7 +1205,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
   ui.toTitle.onclick = async () => { clearRound(); setMode('title'); };
 
   // ------------------------------------------------------------ 更新
-  let drawAmt = 1;
+  let drawAmt = 1, archerArrow = true, darkness = 0;
   const fwd = new V3(), right = new V3(), tgt = new V3();
   let sunT = 0, paddleT = 0;
 
@@ -1283,10 +1267,19 @@ export function createGame({ scene, camera, renderer, T, env }) {
     const back = 0.9;
     const cx = player.pos.x + Math.sin(player.heading) * back;
     const cz = player.pos.z + Math.cos(player.heading) * back;
-    camera.position.set(cx, EYE + bob, cz);
-    const f = new V3(-Math.sin(player.yaw) * Math.cos(player.pitch), Math.sin(player.pitch), -Math.cos(player.yaw) * Math.cos(player.pitch));
+    eyeW.set(cx, EYE + bob, cz);
+    const f = aimF.set(-Math.sin(player.yaw) * Math.cos(player.pitch), Math.sin(player.pitch), -Math.cos(player.yaw) * Math.cos(player.pitch));
+    // 肩越し: 射手の右後ろ上から、矢の線が aimD 先で照準の中心に来るように見る
+    // 遠見のときと一人称のときは射手の目へ寄る
+    const k = thirdPerson ? smoothstep(0.15, 0.85, player.zoom) : 1;
+    const right = _ab.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+    camera.position.copy(eyeW).addScaledVector(f, -2.8 * (1 - k)).addScaledVector(right, 0.8 * (1 - k));
+    camera.position.y += 0.5 * (1 - k);
+    camera.position.y = Math.max(camera.position.y, 0.45);
     camera.up.set(0, 1, 0);
-    camera.lookAt(camera.position.clone().add(f));
+    camera.lookAt(_ac.copy(eyeW).addScaledVector(f, aimD));
+    archer.root.visible = k < 0.5 && mode !== 'off';
+    viewBow.root.visible = !archer.root.visible;
     camera.rotateZ(roll * 0.6);
     if (shake > 0) {
       camera.rotateX((Math.random() - 0.5) * 0.03 * shake);
@@ -1303,8 +1296,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
   // 照準線上の距離 (地形・水面・動物)
   const ray = { d: 0, what: null };
   function rangeFind() {
-    const o = camera.position, dir = new V3();
-    camera.getWorldDirection(dir);
+    const o = eyeW, dir = aimF;
     ray.d = 0; ray.what = null;
     // 動物
     let bestT = Infinity;
@@ -1340,6 +1332,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
       scenery.hour = Math.min(scenery.hour + dt / 600, 17.6);
       if (sunT > 0.5) { sunT = 0; env.setTime(scenery.hour); }
     }
+    { const L = env.light(); darkness = clamp(1 - (L.hemi - 0.25) / 0.75, 0, 1) * 0.6 + clamp(1 - L.sun / 2.6, 0, 1) * 0.4; }
     const gust = 1 + 0.35 * Math.sin(clock * 0.21) * Math.sin(clock * 0.53 + 1);
     env.setWind(scenery.wind * gust);
 
@@ -1397,11 +1390,15 @@ export function createGame({ scene, camera, renderer, T, env }) {
       drawAmt = arrowOn ? smoothstep(0.35, 0.95, k) : 0;
       viewBow.set(drawAmt, arrowOn && drawAmt > 0.12, dt);
       viewBow.root.position.set(0, Math.sin(clock * 1.6) * 0.004, 0);
+      archerArrow = arrowOn && drawAmt > 0.12;
+      // 照準線の交わる距離を、狙った先までの距離へなめらかに寄せる (近すぎると目盛りがずれるので 25m 以上)
+      aimD += (clamp(ray.d > 0 && isFinite(ray.d) ? ray.d : 80, 25, 160) - aimD) * Math.min(1, dt * 3);
       sfx.ambient(scenery.wind * gust, scenery.season, scenery.hour, player.vel.length());
       const horseLive = animals.some((a) => a.kind === 'horse' && (a.state === 'graze' || a.state === 'enter' || a.state === 'leave' || a.state === 'alert'));
       music.setScene(horseLive ? 'horse' : 'play');
       rangeFind();
     }
+    if (archer.root.visible) archer.update(eyeW, player.yaw, player.pitch, mode === 'play' ? drawAmt : 0.0, mode === 'play' ? archerArrow : true, dt);
     vmCam.fov = 60;
     vmCam.aspect = camera.aspect;
     vmCam.updateProjectionMatrix();
@@ -1560,10 +1557,10 @@ export function createGame({ scene, camera, renderer, T, env }) {
     pond: () => ({ pond: T.meta.pond, road: roadPts }),
     aim(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },
     aimAt(a, extraPitch = 0) {
-      const dx = a.x - camera.position.x, dz = -a.y - camera.position.z;
+      const dx = a.x - eyeW.x, dz = -a.y - eyeW.z;
       player.yaw = Math.atan2(-dx, -dz);
       const d = Math.hypot(dx, dz);
-      const dh = a.spheres[0] ? a.spheres[0].c.y - camera.position.y : 0;
+      const dh = a.spheres[0] ? a.spheres[0].c.y - eyeW.y : 0;
       player.pitch = 0.5 * Math.asin(Math.min(1, (G * d) / ARROW_V ** 2)) + Math.atan2(dh, d) + extraPitch;
     },
     fire: () => { reload = 0; fire(); },
@@ -1573,6 +1570,8 @@ export function createGame({ scene, camera, renderer, T, env }) {
     get trails() { return trails; },
     get stuck() { return stuck; },
     get player() { return player; },
+    view: (third) => { thirdPerson = third; },
+    get archer() { return archer; },
     get score() { return score; },
     setMode,
     endRound,

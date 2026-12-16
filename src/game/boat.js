@@ -148,12 +148,13 @@ export function makeArrow() {
  * カメラ空間に置く弓 (右利き: 左手で弓を握り、右手で弦を顎まで引く)
  * 弓のローカル座標: 握り = 原点, +y = 上, +z = 射手側
  */
-export function createViewBow() {
+export function createViewBow({ fletch = false, pos = [-0.17, -0.085, -0.78] } = {}) {
   const root = new THREE.Group();
   const bow = new THREE.Group();
   root.add(bow);
-  bow.position.set(-0.17, -0.085, -0.78);
-  bow.rotation.set(0, 0.15, 0.2);
+  bow.position.set(...pos);
+  // 弓は少し傾けるだけ (ヨーなし) にして、矢が視線と平行 = 照準の中心へ向かうようにする
+  bow.rotation.set(0, 0, 0.2);
   const H = 0.72;
   const tipZ = (draw) => 0.17 + draw * 0.06; // 引くほど弓が撓る
   const limbCurve = (draw) => {
@@ -187,13 +188,15 @@ export function createViewBow() {
   bow.add(string);
   // 番えた矢
   const arrow = makeArrow();
-  arrow.traverse((o) => { o.castShadow = false; if (o.material === arrowMats.fletch || o.material === arrowMats.fletchDark) o.visible = false; });
+  arrow.traverse((o) => { o.castShadow = false; if (!fletch && (o.material === arrowMats.fletch || o.material === arrowMats.fletchDark)) o.visible = false; });
   root.add(arrow);
 
   const nockL = new THREE.Vector3(), nockW = new THREE.Vector3(), restW = new THREE.Vector3(), tmp = new THREE.Vector3();
   let vib = 0, lastDraw = -1;
   return {
-    root,
+    root, bow,
+    /** 筈 (右手の位置) と 矢摺 (矢の出る所)。root 空間 */
+    nock: nockW, rest: restW,
     /** draw: 0..1 (引き分け), arrowOn: 矢を番えているか, snap: 放した瞬間 */
     set(draw, arrowOn, dt, snap = false) {
       if (snap) vib = 1;
@@ -206,8 +209,9 @@ export function createViewBow() {
       }
       const tz = tipZ(dq) - 0.03;
       const top = new THREE.Vector3(0, H * (1 - dq * 0.03), tz), bot = new THREE.Vector3(0, -H * (1 - dq * 0.03), tz);
-      // 弦の中央: 張った状態 (tz) から 射手の顎 (≈0.72) まで
-      nockL.set(Math.sin(performance.now() * 0.08) * 0.012 * vib + draw * 0.06, -0.004, tz + draw * 0.56);
+      // 筈 (矢をつがえる点) は矢摺と同じ高さ・左右位置の真後ろ。引くと顎 (≈0.72) まで下がる
+      // → 矢は常に視線と平行になり、画面の中心 (照準) へ向かって見える
+      nockL.set(0.018 + Math.sin(performance.now() * 0.08) * 0.012 * vib, 0.05, tz + draw * 0.56);
       const p = string.geometry.attributes.position;
       p.setXYZ(0, top.x, top.y, top.z);
       p.setXYZ(1, nockL.x, nockL.y, nockL.z);
@@ -218,7 +222,7 @@ export function createViewBow() {
       restW.set(0.018, 0.05, 0).applyMatrix4(bow.matrix); // 矢摺籐 (握りの上、左側)
       arrow.visible = arrowOn;
       arrow.position.copy(nockW);
-      // 矢の先 (-z) を矢摺へ向ける
+      // 矢の先 (-z) を矢摺へ向ける (= 照準の方向)
       arrow.lookAt(tmp.copy(nockW).multiplyScalar(2).sub(restW));
     },
   };

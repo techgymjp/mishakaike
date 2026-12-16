@@ -34,25 +34,50 @@
     <section id="gTitle" class="card">
       <div class="gt">御射鹿</div>
       <div class="gs">MISHAKA · 舟から射る</div>
-      <p class="lead">御射鹿池に浮かぶ小舟から、岸辺や道に姿を見せる鹿を弓で射よ。<br />岸辺を静かに歩く<b class="gold">白馬</b>は遠く、光を放って舟を狙ってくる ── 光の筋が見えたら舟を動かしてかわせ。射止めれば大きな誉れ。</p>
       <div class="today">
-        <div class="lbl">今日の景色</div>
         <div id="gScene"></div>
         <div id="gSceneWind"></div>
         <div id="gPoem"></div>
       </div>
       <div class="btns">
         <button id="gStart" class="primary">舟を出す</button>
-        <button id="gReroll">景色を変える</button>
-        <button id="gViewer">風景だけ見る</button>
+        <button id="gHowBtn">遊び方</button>
+      </div>
+      <div class="btns sub">
         <button id="gBgm">♪ BGM 入</button>
       </div>
       <div id="gBest"></div>
-      <div class="howto">
-        <span class="pc">クリックで視点固定 · マウス: 狙う · クリック/Space: 射る · ホイール/↑↓: 仰角の微調整 · 右ボタン/Z: 遠見 · WASD: 漕ぐ (Shift: 力漕) · P: 一時停止 · M: 消音 · B: BGM</span>
-        <span class="touch">左スティック: 上下で前進・後退 / 左右で平行移動 · 右スティック: 向き (照準) · SHOT: 射る · 遠: 遠見</span>
-        <br />照準の下の目盛り (25〜125) は距離ごとの狙い位置。矢は落ち、風に流される。
-      </div>
+    </section>
+
+    <section id="gHelp" class="card help">
+      <div class="gt2">遊び方</div>
+      <h3>言い伝え</h3>
+      <p>御射鹿池は、神が鹿を射たという言い伝えの残る池。あなたは天狗となって池に小舟を浮かべ、山や道から降りてくる鹿を弓で射る。持ち時間は 3 分、矢は 24 本。</p>
+      <h3>獲物</h3>
+      <ul>
+        <li><b>牡鹿・牝鹿</b>: 山の斜面や県道を降りてきて、水際を歩いて草を食み、また山や道へ去る。舟が近づいたり矢が近くに落ちたりすると、驚いて駆け去る。</li>
+        <li><b class="gold">白馬</b>: 一度だけ岸辺に現れる。射止めれば大きな誉れ。ただし光を溜めて舟を狙ってくる。光の筋が見えたら、舟を動かしてかわすこと。当たると矢を 2 本失う。</li>
+        <li>頭に当てると 1.5 倍。遠いほど点が上がる。</li>
+      </ul>
+      <h3>狙い方</h3>
+      <ul>
+        <li>照準の下の目盛り (25〜125) は、その距離で当たる狙い位置。矢は落ちるので、遠い獲物ほど上を狙う。</li>
+        <li>矢は風に流される。画面左下の風向きを見て、風上へずらす。</li>
+        <li>歩いている獲物は、矢が届くまでに動く。進む先を狙う。</li>
+        <li>照準を獲物に合わせると距離が出る。遠見でよく見て狙う。</li>
+      </ul>
+      <h3>操作</h3>
+      <table class="keys">
+        <tr><th></th><th>パソコン</th><th>スマートフォン</th></tr>
+        <tr><td>狙う</td><td>マウス (クリックで視点固定)</td><td>右スティック</td></tr>
+        <tr><td>射る</td><td>クリック / Space</td><td>SHOT</td></tr>
+        <tr><td>漕ぐ</td><td>W S: 前後 · A D: 左右 (Shift: 力漕)</td><td>左スティック</td></tr>
+        <tr><td>仰角の微調整</td><td>ホイール / ↑ ↓</td><td>—</td></tr>
+        <tr><td>遠見</td><td>右ボタン / Z</td><td>遠</td></tr>
+        <tr><td>視点 (後ろ / 目)</td><td>V</td><td>—</td></tr>
+        <tr><td>一時停止 · 消音 · BGM</td><td>P · M · B</td><td>—</td></tr>
+      </table>
+      <div class="btns"><button id="gHelpBack" class="primary">戻る</button></div>
     </section>
 
     <section id="gHud">
