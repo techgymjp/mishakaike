@@ -422,7 +422,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
       }
       if (this.kind === 'horse') {
         const r = this.updateBeam(dt);
-        if (r) { headDown = 0; look = r.look; }
+        if (r) { headDown = 0; look = r.look; if (r.turning && sp < 0.3) { gait = 1; sp = 0.3; } }
         this.q.glow(this.charge >= 0 ? smoothstep(0, BEAM_CHARGE, this.charge) : Math.max(0, this.fx.flash));
       }
       this.speed = sp;
@@ -473,7 +473,10 @@ export function createGame({ scene, camera, renderer, T, env }) {
       F.tele.scale.x = F.tele.scale.z = locked ? 1.6 : 1;
       const want = Math.atan2(this.aim.x - this.x, -(-this.aim.z - this.y));
       let dh = want - this.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
-      this.heading += clamp(dh, -dt * 1.5, dt * 1.5) * (Math.abs(dh) > 0.9 ? 1 : 0);
+      // 溜めの間に体ごと舟へ向き直る (足踏みしながら回る)。正面を向くまでは撃たない
+      this.heading += clamp(dh, -dt * 2.2, dt * 2.2);
+      const turning = Math.abs(dh) > 0.12;
+      if (turning && this.charge >= BEAM_CHARGE) this.charge = BEAM_CHARGE - 0.01;
       if (this.charge >= BEAM_CHARGE) {
         this.charge = -1;
         F.tele.visible = false;
@@ -483,7 +486,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
         // 光の玉を放つ。舟の横を通る瞬間に、そのときの舟の位置で当たり外れが決まる
         launchBolt(F.origin, this.aim);
       }
-      return { look: clamp(dh, -1, 1) };
+      return { look: clamp(dh, -0.4, 0.4), turning };
     }
     dispose() {
       if (this.fx) { scene.remove(this.fx.group); }
