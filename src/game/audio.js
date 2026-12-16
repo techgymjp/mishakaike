@@ -76,20 +76,33 @@ function tone(t, dur, type, f0, f1, peak, a = 0.005, out = master) {
 const att = (d) => Math.max(0.08, Math.min(1, 25 / Math.max(d, 1)));
 
 export const sfx = {
-  release() { // 弦音
+  release() { // 弦音: 弦が鳴る「ビィン」+ 弓の反動 + 矢の風切り
     if (!ctx) return;
     const t = ctx.currentTime;
-    tone(t, 0.18, 'triangle', 190, 120, 0.35);
-    tone(t, 0.09, 'sine', 900, 400, 0.08);
-    noise(t, 0.08, 'bandpass', 1800, 1.2, 0.25);
-    noise(t + 0.02, 0.35, 'bandpass', 2600, 2.5, 0.06, 0.05); // 風切り
+    string(t, 98, 0.9, 0.5); // 弦の振動 (撥弦)
+    string(t, 147, 0.5, 0.18);
+    tone(t, 0.16, 'sine', 140, 55, 0.45, 0.002); // 弓の反動 (低い衝撃)
+    noise(t, 0.05, 'bandpass', 1200, 0.8, 0.35, 0.001); // 弦が籠手を打つ音
+    noise(t, 0.012, 'highpass', 4000, 0.7, 0.25, 0.001); // 「パン」という破裂
+    // 矢の風切り: 高い音から遠ざかって低く
+    const w = noise(t + 0.02, 0.7, 'bandpass', 3400, 3, 0.14, 0.02);
+    w.f.frequency.setValueAtTime(3400, t + 0.02);
+    w.f.frequency.exponentialRampToValueAtTime(700, t + 0.7);
   },
-  nock() {
+  draw() { // 弓を引き絞る: 木と弦の軋み
     if (!ctx) return;
     const t = ctx.currentTime;
-    noise(t, 0.04, 'highpass', 3000, 0.7, 0.05);
-    tone(t + 0.25, 0.5, 'sine', 70, 90, 0.05, 0.3); // 弓を引く軋み
-    noise(t + 0.25, 0.5, 'bandpass', 600, 8, 0.03, 0.3);
+    const n = noise(t, 0.55, 'bandpass', 420, 9, 0.05, 0.25);
+    n.f.frequency.setValueAtTime(380, t);
+    n.f.frequency.linearRampToValueAtTime(620, t + 0.7);
+    for (let i = 0; i < 7; i++) noise(t + 0.08 + i * 0.07 + Math.random() * 0.03, 0.03, 'bandpass', 900 + Math.random() * 500, 6, 0.025, 0.004); // 軋み
+    tone(t + 0.05, 0.6, 'sawtooth', 62, 75, 0.012, 0.25);
+  },
+  nock() { // 矢を番える「カチッ」
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    noise(t, 0.03, 'highpass', 2500, 0.7, 0.08, 0.001);
+    noise(t + 0.03, 0.05, 'bandpass', 1800, 2, 0.04, 0.002); // 矢羽が擦れる
   },
   thud(d) { // 地面に刺さる
     if (!ctx) return;
@@ -273,3 +286,27 @@ const birds = {
     for (let i = 0; i < 6; i++) tone(t + i * 0.045, 0.03, 'sine', f, f, 0.006, 0.003);
   },
 };
+
+/** 撥弦 (Karplus-Strong 風): 短いノイズを帰還ディレイで共鳴させる */
+function string(t, f, dur, peak) {
+  const src = ctx.createBufferSource();
+  src.buffer = nb();
+  const burst = ctx.createGain();
+  burst.gain.setValueAtTime(1, t);
+  burst.gain.exponentialRampToValueAtTime(0.0001, t + 0.012);
+  const d = ctx.createDelay(0.1);
+  d.delayTime.value = 1 / f;
+  const fb = ctx.createGain();
+  fb.gain.setValueAtTime(0.985, t);
+  fb.gain.exponentialRampToValueAtTime(0.6, t + dur);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+  const out = ctx.createGain();
+  out.gain.setValueAtTime(peak, t);
+  out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(burst).connect(d);
+  d.connect(lp).connect(fb).connect(d);
+  lp.connect(out).connect(master);
+  if (reverbIn) out.connect(reverbIn);
+  src.start(t, Math.random()); src.stop(t + 0.05);
+  setTimeout(() => { out.disconnect(); fb.disconnect(); }, (dur + 0.5) * 1000);
+}

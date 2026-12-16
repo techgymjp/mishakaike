@@ -457,7 +457,9 @@ export function createGame({ scene, camera, renderer, T, env }) {
     obj.position.copy(p).addScaledVector(dir, -0.85);
     obj.lookAt(_a.copy(obj.position).sub(dir));
     scene.add(obj);
-    flying.push({ obj, p, v: dir.multiplyScalar(ARROW_V), t: 0, from: camera.position.clone() });
+    const A = { obj, p, v: dir.multiplyScalar(ARROW_V), t: 0, from: camera.position.clone() };
+    flying.push(A);
+    trails.push(makeTrail(A));
     sfx.release();
     viewBow.set(0, false, 0, true);
     drawAmt = 0;
@@ -589,6 +591,90 @@ export function createGame({ scene, camera, renderer, T, env }) {
     else if (dist > 90) flash(`遠矢 ${Math.round(dist)} m`);
     // 周りの鹿は逃げる
     for (const o of animals) if (o !== an && Math.hypot(o.x - an.x, o.y - an.y) < 45) o.flee();
+  }
+
+  // ------------------------------------------------------------ 矢の尾 (彗星のような光の帯)
+  const TRAIL_N = 56;
+  const trails = [];
+  const trailMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const headMat = new THREE.SpriteMaterial({ color: 0xfff2c8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  function makeTrail(A) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL_N * 2 * 3), 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TRAIL_N * 2 * 3), 3));
+    const idx = [];
+    for (let i = 0; i < TRAIL_N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    geo.setIndex(idx);
+    geo.setDrawRange(0, 0);
+    const mesh = new THREE.Mesh(geo, trailMat);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 7;
+    scene.add(mesh);
+    const head = new THREE.Sprite(headMat.clone());
+    head.material.map = glowTex;
+    head.renderOrder = 8;
+    scene.add(head);
+    return { A, pts: [], mesh, head, fade: 1, sparkT: 0 };
+  }
+  function disposeTrail(tr) {
+    scene.remove(tr.mesh); scene.remove(tr.head);
+    tr.mesh.geometry.dispose(); tr.head.material.dispose();
+  }
+  const _side = new V3(), _tan = new V3(), _toCam = new V3();
+  const TAIL_HEAD = new THREE.Color(1, 0.95, 0.75), TAIL_MID = new THREE.Color(0.55, 1, 0.9), TAIL_END = new THREE.Color(0.25, 0.45, 1);
+  const _tc = new THREE.Color();
+  function updateTrails(dt) {
+    for (let k = trails.length - 1; k >= 0; k--) {
+      const tr = trails[k];
+      const alive = flying.includes(tr.A);
+      if (alive) {
+        tr.pts.unshift(tr.A.p.clone());
+        if (tr.pts.length > TRAIL_N) tr.pts.pop();
+        // 尾からこぼれる光の粒
+        tr.sparkT += dt;
+        while (tr.sparkT > 0.02) {
+          tr.sparkT -= 0.02;
+          const q = tr.pts[Math.min(tr.pts.length - 1, Math.floor(Math.random() * 6))];
+          emit(q, _ab.set((Math.random() - 0.5) * 1.2, (Math.random() - 0.2) * 1.2, (Math.random() - 0.5) * 1.2), rand(0.4, 0.9), rand(0.06, 0.14), PCOLS[Math.floor(Math.random() * 3)]);
+        }
+      } else {
+        // 着弾後: 尾が縮みながら消える
+        tr.fade -= dt * 1.6;
+        if (tr.pts.length > 2) tr.pts.pop();
+        if (tr.pts.length > 2) tr.pts.pop();
+      }
+      if (tr.fade <= 0 || (!alive && tr.pts.length < 2)) { disposeTrail(tr); trails.splice(k, 1); continue; }
+      if (tr.pts.length < 2) continue;
+      const P = tr.mesh.geometry.attributes.position.array, C = tr.mesh.geometry.attributes.color.array;
+      const n = tr.pts.length;
+      for (let i = 0; i < n; i++) {
+        const p = tr.pts[i];
+        _tan.subVectors(tr.pts[Math.max(0, i - 1)], tr.pts[Math.min(n - 1, i + 1)]).normalize();
+        _toCam.subVectors(camera.position, p).normalize();
+        _side.crossVectors(_tan, _toCam);
+        if (_side.lengthSq() < 1e-4) _side.crossVectors(_tan, UP);
+        _side.normalize();
+        const u = i / (TRAIL_N - 1); // 0 = 先頭
+        // 遠くでも見えるよう、距離に応じて太くする
+        const dCam = camera.position.distanceTo(p);
+        const w = (0.05 + 0.4 * Math.pow(1 - u, 0.6) * Math.min(1, u * 8 + 0.3)) * (0.6 + dCam * 0.012);
+        P.set([p.x + _side.x * w, p.y + _side.y * w, p.z + _side.z * w, p.x - _side.x * w, p.y - _side.y * w, p.z - _side.z * w], i * 6);
+        if (u < 0.3) _tc.copy(TAIL_HEAD).lerp(TAIL_MID, u / 0.3); else _tc.copy(TAIL_MID).lerp(TAIL_END, (u - 0.3) / 0.7);
+        // 目の前 (放った直後) は眩しくならないよう消す
+        const a = Math.pow(1 - u, 1.4) * tr.fade * (alive ? 1 : 0.8) * smoothstep(3, 10, dCam);
+        C.set([_tc.r * a, _tc.g * a, _tc.b * a, _tc.r * a, _tc.g * a, _tc.b * a], i * 6);
+      }
+      tr.mesh.geometry.setDrawRange(0, (n - 1) * 6);
+      tr.mesh.geometry.attributes.position.needsUpdate = true;
+      tr.mesh.geometry.attributes.color.needsUpdate = true;
+      // 先頭の光
+      tr.head.visible = alive;
+      if (alive) {
+        tr.head.position.copy(tr.A.p);
+        tr.head.scale.setScalar(0.5 + camera.position.distanceTo(tr.A.p) * 0.025);
+        tr.head.material.opacity = 0.9;
+      }
+    }
   }
 
   // ------------------------------------------------------------ 演出
@@ -786,6 +872,8 @@ export function createGame({ scene, camera, renderer, T, env }) {
     for (const a of animals) a.dispose();
     animals.length = 0;
     for (const A of flying) scene.remove(A.obj);
+    for (const tr of trails) disposeTrail(tr);
+    trails.length = 0;
     for (const s of stuck) scene.remove(s.obj);
     flying.length = stuck.length = 0;
     shake = 0; slowT = 0;
@@ -1142,6 +1230,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     }
     updateArrows(dt);
     updateFx(dt);
+    updateTrails(dt);
     updatePops(dt);
     placeCamera(dt, sp);
     // 弓: 矢を番えて引く
@@ -1149,6 +1238,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
       const k = 1 - reload / RELOAD_T;
       const arrowOn = arrowsLeft > 0 && k > 0.25;
       if (reload > 0 && k > 0.25 && k - dt / RELOAD_T <= 0.25) sfx.nock();
+      if (reload > 0 && k > 0.38 && k - dt / RELOAD_T <= 0.38) sfx.draw();
       drawAmt = arrowOn ? smoothstep(0.35, 0.95, k) : 0;
       viewBow.set(drawAmt, arrowOn && drawAmt > 0.12, dt);
       viewBow.root.position.set(0, Math.sin(clock * 1.6) * 0.004, 0);
@@ -1323,6 +1413,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     step: (dt = 1 / 30, n = 1) => { for (let i = 0; i < n; i++) update(dt); },
     get animals() { return animals; },
     get flying() { return flying; },
+    get trails() { return trails; },
     get stuck() { return stuck; },
     get player() { return player; },
     get score() { return score; },
