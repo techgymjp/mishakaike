@@ -138,4 +138,5 @@ export default {
   'result.revives': "{n} بار واپسی",
   'share.revives': "({n} بار واپسی)",
   'load.audio': "آوازیں تیار ہو رہی ہیں…",
+  'store.play': "Google Play سے حاصل کریں",
 };

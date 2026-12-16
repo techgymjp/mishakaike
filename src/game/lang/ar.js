@@ -138,4 +138,5 @@ export default {
   'result.revives': "العودة {n} مرة",
   'share.revives': "(العودة {n} مرة)",
   'load.audio': "جارٍ تجهيز الأصوات…",
+  'store.play': "احصل عليه من Google Play",
 };

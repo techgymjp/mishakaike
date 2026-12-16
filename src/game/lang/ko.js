@@ -139,4 +139,5 @@ export default {
   'result.revives': "부활 {n}회",
   'share.revives': "(부활 {n}회)",
   'load.audio': "소리를 준비하는 중…",
+  'store.play': "Google Play에서 다운로드",
 };

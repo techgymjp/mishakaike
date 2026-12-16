@@ -138,4 +138,5 @@ export default {
   'result.revives': "{n} বার ফিরেছেন",
   'share.revives': "({n} বার ফিরেছেন)",
   'load.audio': "শব্দ প্রস্তুত হচ্ছে…",
+  'store.play': "Google Play থেকে নিন",
 };

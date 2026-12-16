@@ -138,4 +138,5 @@ export default {
   'result.revives': "{n}× மீண்டெழுந்தது",
   'share.revives': "({n}× மீண்டெழுந்தது)",
   'load.audio': "ஒலிகள் தயாராகின்றன…",
+  'store.play': "Google Play-இல் பெறுங்கள்",
 };

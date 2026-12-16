@@ -233,3 +233,11 @@ body.touch #gHud .aim { box-sizing: border-box; max-width: calc(100vw - 128px); 
 body.touch #gHud .aim > div { min-width: 0; overflow-wrap: anywhere; }
 /* ウルドゥー語: ナスタアリーク体は縦に大きいので、画面内はナスフ体で表示する */
 html[lang="ur"] #game, html[lang="ur"] #game * { font-family: "Noto Naskh Arabic", "Noto Sans Arabic", "Noto Nastaliq Urdu", sans-serif !important; }
+/* Google Play へのリンク (WEB 版のみ) */
+#game .playRow { margin-top: 10px; display: flex; justify-content: center; }
+#game .playLink { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 8px; background: #111; color: #fff;
+  border: 1px solid rgba(255,255,255,0.35); font-size: 12px; font-weight: 600; text-decoration: none; letter-spacing: 0.02em; }
+#game .playLink .ic { color: #34d399; font-size: 11px; }
+#game .playLink:hover { background: #222; }
+body.native #game .playRow { display: none; }
+@media (max-height: 600px) { #game .playRow { margin-top: 6px; } #game .playLink { padding: 4px 12px; font-size: 11px; } }

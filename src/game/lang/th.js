@@ -138,4 +138,5 @@ export default {
   'result.revives': "ฟื้น {n} ครั้ง",
   'share.revives': "(ฟื้น {n} ครั้ง)",
   'load.audio': "กำลังเตรียมเสียง…",
+  'store.play': "ดาวน์โหลดได้ที่ Google Play",
 };

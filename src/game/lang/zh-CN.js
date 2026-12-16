@@ -139,4 +139,5 @@ export default {
   'result.revives': "复活 {n} 次",
   'share.revives': "（复活 {n} 次）",
   'load.audio': "正在准备音效…",
+  'store.play': "前往 Google Play 下载",
 };

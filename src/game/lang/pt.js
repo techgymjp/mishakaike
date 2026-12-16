@@ -138,4 +138,5 @@ export default {
   'result.revives': "Retornou {n}×",
   'share.revives': "(retornou {n}×)",
   'load.audio': "Preparando sons…",
+  'store.play': "Disponível no Google Play",
 };

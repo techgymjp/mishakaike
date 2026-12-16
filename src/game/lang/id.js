@@ -138,4 +138,5 @@ export default {
   'result.revives': "Bangkit {n}×",
   'share.revives': "(bangkit {n}×)",
   'load.audio': "Menyiapkan suara…",
+  'store.play': "Temukan di Google Play",
 };

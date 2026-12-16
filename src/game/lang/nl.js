@@ -138,4 +138,5 @@ export default {
   'result.revives': "{n}× teruggekeerd",
   'share.revives': "({n}× teruggekeerd)",
   'load.audio': "Geluiden voorbereiden…",
+  'store.play': "Ontdek het op Google Play",
 };

@@ -139,4 +139,5 @@ export default {
   'result.revives': "{n}× zurückgekehrt",
   'share.revives': "({n}× zurückgekehrt)",
   'load.audio': "Klänge werden vorbereitet…",
+  'store.play': "Jetzt bei Google Play",
 };

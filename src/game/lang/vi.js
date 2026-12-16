@@ -138,4 +138,5 @@ export default {
   'result.revives': "Hồi sinh {n} lần",
   'share.revives': "(hồi sinh {n} lần)",
   'load.audio': "Đang chuẩn bị âm thanh…",
+  'store.play': "Tải xuống trên Google Play",
 };

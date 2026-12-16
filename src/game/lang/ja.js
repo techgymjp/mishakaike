@@ -139,4 +139,5 @@ export default {
   'result.revives': "復活 {n} 回",
   'share.revives': "(復活 {n} 回)",
   'load.audio': "音を準備中…",
+  'store.play': "Google Play で手に入れよう",
 };

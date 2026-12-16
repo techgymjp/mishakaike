@@ -138,4 +138,5 @@ export default {
   'result.revives': "{n} kez dönüldü",
   'share.revives': "({n} kez dönüldü)",
   'load.audio': "Sesler hazırlanıyor…",
+  'store.play': "Google Play'den indirin",
 };

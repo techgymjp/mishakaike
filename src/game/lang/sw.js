@@ -138,4 +138,5 @@ export default {
   'result.revives': "Umefufuka mara {n}",
   'share.revives': "(nimefufuka mara {n})",
   'load.audio': "Inaandaa sauti…",
+  'store.play': "Ipate kwenye Google Play",
 };

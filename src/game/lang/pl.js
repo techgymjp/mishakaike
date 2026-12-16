@@ -138,4 +138,5 @@ export default {
   'result.revives': "Powroty: {n}",
   'share.revives': "(powroty: {n})",
   'load.audio': "Przygotowywanie dźwięków…",
+  'store.play': "Pobierz z Google Play",
 };

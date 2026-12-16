@@ -139,4 +139,5 @@ export default {
   'result.revives': "Relevé {n}×",
   'share.revives': "(relevé {n}×)",
   'load.audio': "Préparation des sons…",
+  'store.play': "Disponible sur Google Play",
 };
