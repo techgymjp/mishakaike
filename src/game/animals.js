@@ -81,9 +81,10 @@ const KINDS = {
     neckL: 0.45, neckW: 0.05, neckRest: 0.4, headL: 0.25, antler: false, score: 100,
   },
   horse: { // 白馬
-    back: 0xf3f0ea, belly: 0xdcd8d0, leg: 0xe8e4dc, legLow: 0xc8c4bc, hoof: 0x4a4440, rump: null, mane: 0xf6f4f0,
-    s: 1.0, legUp: 0.5, legLo: 0.52, bodyL: 0.78, bodyW: 0.24, bodyH: 0.32,
-    neckL: 0.74, neckW: 0.11, neckRest: 0.6, headL: 0.56, antler: false, score: 1000,
+    // 細身で脚の長い、静かに歩く白馬。影の側はわずかに青緑を帯びる
+    back: 0xf6f8f4, belly: 0xc9dcd6, leg: 0xe6eeea, legLow: 0xd2e0dc, hoof: 0x8a9a96, rump: null, mane: 0xf4f8f6,
+    s: 1.0, legUp: 0.52, legLo: 0.58, bodyL: 0.72, bodyW: 0.19, bodyH: 0.27,
+    neckL: 0.76, neckW: 0.09, neckRest: 0.72, headL: 0.5, antler: false, score: 1000, lw: 0.042,
   },
 };
 
@@ -138,8 +139,9 @@ export class Quadruped {
     body.add(tail);
     if (horse) {
       const pts = [];
-      for (let i = 0; i <= 8; i++) pts.push(new THREE.Vector3(Math.sin(i * 0.5) * 0.02, 0.02 - i * 0.085, -0.03 - Math.sin((i / 8) * 1.6) * 0.1));
-      const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.045, 8);
+      // 長く流れる尾
+      for (let i = 0; i <= 8; i++) pts.push(new THREE.Vector3(Math.sin(i * 0.6) * 0.025, 0.02 - i * 0.09, -0.05 - Math.sin((i / 8) * 1.9) * 0.2));
+      const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.04, 8);
       // 先へ行くほど房が広がる
       const tp = tg.attributes.position;
       for (let i = 0; i < tp.count; i++) {
@@ -207,7 +209,7 @@ export class Quadruped {
       [K.bodyW * 0.55, K.bodyL * 0.62, true], [-K.bodyW * 0.55, K.bodyL * 0.62, true],
       [K.bodyW * 0.6, -K.bodyL * 0.62, false], [-K.bodyW * 0.6, -K.bodyL * 0.62, false],
     ];
-    const lw = horse ? 0.06 : 0.034;
+    const lw = K.lw ?? 0.034;
     legPos.forEach(([x, z, front], i) => {
       const hip = new THREE.Group();
       hip.position.set(x * 0.85, -K.bodyH * 0.05, z);
@@ -237,6 +239,15 @@ export class Quadruped {
     this.phase = Math.random() * 6.28;
     this.alpha = 1;
     this.animate(0, 0, 0, 0, 0);
+    if (horse) {
+      // 白馬は自前の材質を持ち、ほのかに発光する (光を溜めると強く光る)
+      this.root.traverse((o) => {
+        if (!o.isMesh) return;
+        o.material = o.material.clone();
+        o.userData.ownMat = true;
+      });
+      this.glow(0);
+    }
     this.root.traverse((o) => { if (o.isMesh) o.userData.animal = this; });
   }
 
@@ -285,6 +296,12 @@ export class Quadruped {
     const hd = (this.kind === 'horse' ? 1.65 : 1.62) - headDown * 0.95;
     this.head.rotation.x += (hd - this.head.rotation.x) * k;
     this.tail.rotation.x = (this.kind === 'horse' ? 0.15 : -0.2) + Math.sin(ph * 2) * (gait === 2 ? 0.3 : 0.06) + (gait === 2 && this.kind !== 'horse' ? -0.8 : 0);
+  }
+
+  /** 発光 0..1 (白馬) */
+  glow(k) {
+    const r = 0.16 + 0.5 * k, g = 0.2 + 0.85 * k, b = 0.19 + 0.75 * k;
+    this.root.traverse((o) => { if (o.isMesh && o.material.emissive) o.material.emissive.setRGB(r, g, b); });
   }
 
   setOpacity(a) {

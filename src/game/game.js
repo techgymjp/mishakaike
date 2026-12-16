@@ -33,7 +33,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     pause: $('gPause'), resume: $('gResume'), quit: $('gQuit'),
     result: $('gResult'), rScore: $('rScore'), rDetail: $('rDetail'), rBest: $('rBest'), rScene: $('rScene'),
     again: $('gAgain'), toTitle: $('gToTitle'), canvas: $('gCanvas'), pops: $('gPops'),
-    joy: $('joy'), knob: $('knob'), fireBtn: $('fireBtn'), zoomBtn: $('zoomBtn'), backToGame: $('backToGame'),
+    flashFx: $('gFlash'), joy: $('joy'), knob: $('knob'), fireBtn: $('fireBtn'), zoomBtn: $('zoomBtn'), backToGame: $('backToGame'),
   };
   const hctx = ui.canvas.getContext('2d');
   const canvas = renderer.domElement;
@@ -123,7 +123,14 @@ export function createGame({ scene, camera, renderer, T, env }) {
       this.x = spot.fx; this.y = spot.fy;
       this.state = 'enter';
       this.t = 0;
-      this.stay = kind === 'horse' ? rand(14, 20) : rand(14, 30);
+      this.stay = kind === 'horse' ? rand(32, 42) : rand(14, 30);
+      if (kind === 'horse') {
+        this.beamCd = rand(3, 4.5); // 次の光線まで
+        this.charge = -1; // 溜め中の経過 (秒)
+        this.aim = new V3();
+        this.fx = makeBeamFx();
+        this.strollDir = Math.random() < 0.5 ? 1 : -1;
+      }
       this.alertness = 0;
       this.heading = Math.atan2(spot.x - spot.fx, -(spot.y - spot.fy));
       this.look = 0;
@@ -172,8 +179,15 @@ export function createGame({ scene, camera, renderer, T, env }) {
     alarm(level, src) {
       // level: 0..1 の驚き
       if (this.state === 'hit' || this.state === 'gone' || this.state === 'flee') return;
-      const wary = this.kind === 'horse' ? 1.8 : 1;
-      this.alertness += level * wary;
+      if (this.kind === 'horse') {
+        // 白馬は逃げずに怒り、すぐ光を放つ
+        this.alertness += level * 0.35;
+        this.beamCd = Math.min(this.beamCd, 0.5);
+        if (src) this.lookAt = src;
+        if (this.alertness > 0.9) this.flee();
+        return;
+      }
+      this.alertness += level;
       if (this.alertness > 0.9) this.flee();
       else if (this.state !== 'enter') {
         this.state = 'alert';
@@ -189,7 +203,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
       const runV = this.kind === 'horse' ? 10.5 : 8.5;
       // 舟が近いと警戒
       const d = this.dist();
-      const near = this.kind === 'horse' ? 55 : 26;
+      const near = this.kind === 'horse' ? 38 : 26;
       if (d < near && this.state !== 'flee' && this.state !== 'hit') this.alertness += dt * (near - d) / near * 1.5;
       this.alertness = Math.max(0, this.alertness - dt * 0.05);
       if (this.alertness > 1 && this.state !== 'hit') this.flee();
@@ -203,11 +217,22 @@ export function createGame({ scene, camera, renderer, T, env }) {
         }
         case 'graze': {
           headDown = Math.sin(this.t * 0.7) > -0.6 ? 1 : 0;
-          if (this.kind === 'horse') headDown *= 0.8;
+          if (this.kind === 'horse' && this.spot.out) {
+            // 首を垂れ、岸に沿ってゆっくり歩く
+            headDown = 0.28;
+            const [ox, oy] = this.spot.out;
+            if (Math.hypot(this.target[0] - this.x, this.target[1] - this.y) < 0.5) {
+              this.strollDir *= -1;
+              const L = rand(8, 16);
+              let tx = this.spot.x - oy * L * this.strollDir, ty = this.spot.y + ox * L * this.strollDir;
+              if (T.field(T.slope, tx, ty) > 0.6 || ground(tx, ty) < 0.15) { tx = this.spot.x; ty = this.spot.y; }
+              this.target = [tx, ty];
+            }
+          }
           // ときどき数歩歩く
           if (this.spot.kind === 'road' && this.t > 3 && this.t < 3.1) this.target = [this.spot.lx, this.spot.ly];
-          if (Math.hypot(this.target[0] - this.x, this.target[1] - this.y) > 0.4) {
-            gait = 1; sp = walkV * 0.7;
+          if (Math.hypot(this.target[0] - this.x, this.target[1] - this.y) > 0.4 && this.charge < 0) {
+            gait = 1; sp = walkV * (this.kind === 'horse' ? 0.6 : 0.7);
             this.moveToward(this.target[0], this.target[1], sp, dt);
           }
           if (this.t > this.stay) {
@@ -249,6 +274,11 @@ export function createGame({ scene, camera, renderer, T, env }) {
           break;
         }
       }
+      if (this.kind === 'horse') {
+        const r = this.updateBeam(dt);
+        if (r) { headDown = 0; look = r.look; }
+        this.q.glow(this.charge >= 0 ? smoothstep(0, BEAM_CHARGE, this.charge) : Math.max(0, this.fx.flash));
+      }
       this.speed = sp;
       this.q.animate(dt, sp, gait, headDown, look);
       if (this.state === 'hit') this.q.body.rotation.x = -0.25 * Math.sin(Math.min(this.t * 4, Math.PI));
@@ -258,10 +288,105 @@ export function createGame({ scene, camera, renderer, T, env }) {
       this.q.root.updateMatrixWorld(true);
       this.q.hitSpheres(this.spheres);
     }
+    /** 白馬の光線: 溜め (舟を追う→最後は固定) → 放つ */
+    updateBeam(dt) {
+      const F = this.fx;
+      F.flash = Math.max(0, F.flash - dt * 2.5);
+      F.beamT = Math.max(0, F.beamT - dt);
+      F.beam.visible = F.beamT > 0;
+      F.beam.material.opacity = Math.min(1, F.beamT / BEAM_SHOW) * 0.42;
+      F.core.material.opacity = Math.min(1, F.beamT / BEAM_SHOW) * 0.75;
+      const can = mode === 'play' && (this.state === 'graze' || this.state === 'alert') && this.alpha > 0.9 && this.dist() < 175;
+      if (this.charge < 0) {
+        F.tele.visible = false;
+        if (!can) return null;
+        this.beamCd -= dt;
+        if (this.beamCd > 0) return null;
+        this.charge = 0;
+        sfx.charge(this.dist());
+        flash('白馬が光を溜めている — 舟を動かせ！', 'warn');
+        return null;
+      }
+      if (!can && this.state !== 'alert') { this.charge = -1; F.tele.visible = false; return null; }
+      this.charge += dt;
+      const head = this.spheres[3] ? this.spheres[3].c : this.q.root.position;
+      F.origin.copy(head);
+      // 舟を追い、放つ直前の 0.8 秒は狙いを固定
+      if (this.charge < BEAM_CHARGE - BEAM_LOCK) this.aim.set(player.pos.x, 0.9, player.pos.z);
+      const locked = this.charge >= BEAM_CHARGE - BEAM_LOCK;
+      placeBeam(F.tele, F.origin, this.aim, 30);
+      F.tele.visible = true;
+      F.tele.material.opacity = locked ? 0.75 : 0.18 + 0.2 * Math.abs(Math.sin(this.charge * 12));
+      F.tele.scale.x = F.tele.scale.z = locked ? 1.6 : 1;
+      const want = Math.atan2(this.aim.x - this.x, -(-this.aim.z - this.y));
+      let dh = want - this.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+      this.heading += clamp(dh, -dt * 1.5, dt * 1.5) * (Math.abs(dh) > 0.9 ? 1 : 0);
+      if (this.charge >= BEAM_CHARGE) {
+        this.charge = -1;
+        F.tele.visible = false;
+        placeBeam(F.beam, F.origin, this.aim, 40);
+        placeBeam(F.core, F.origin, this.aim, 40);
+        F.beamT = BEAM_SHOW;
+        F.flash = 1;
+        sfx.beam();
+        this.beamCd = rand(3.8, 6) - Math.min(this.alertness, 1) * 1.5;
+        // 当たり判定: 舟と光線の距離
+        const P = _ac.set(player.pos.x, 0.9, player.pos.z);
+        const dir = _ab.subVectors(this.aim, F.origin).normalize();
+        const t = Math.max(0, _a.subVectors(P, F.origin).dot(dir));
+        const miss = _a.copy(F.origin).addScaledVector(dir, t).distanceTo(P);
+        if (miss < 1.2) beamHit();
+        else addRipple(this.aim.x, this.aim.z, 2.2);
+      }
+      return { look: clamp(dh, -1, 1) };
+    }
     dispose() {
+      if (this.fx) { scene.remove(this.fx.group); }
       scene.remove(this.q.root);
       this.q.root.traverse((o) => { if (o.isMesh && o.userData.ownMat) o.material.dispose(); });
     }
+  }
+
+  // ------------------------------------------------------------ 白馬の光線
+  const BEAM_CHARGE = 2.0, BEAM_LOCK = 0.8, BEAM_SHOW = 0.6;
+  const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true);
+  beamGeo.translate(0, 0.5, 0);
+  const UP = new V3(0, 1, 0);
+  function makeBeamFx() {
+    const group = new THREE.Group();
+    const m = (color, op) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+    const tele = new THREE.Mesh(beamGeo, m(0x9ff5e0, 0.3));
+    tele.userData.r = 0.03;
+    const beam = new THREE.Mesh(beamGeo, m(0x7fffe0, 0.85));
+    beam.userData.r = 0.45;
+    const core = new THREE.Mesh(beamGeo, m(0xffffff, 1));
+    core.userData.r = 0.1;
+    for (const o of [tele, beam, core]) { o.visible = false; o.frustumCulled = false; o.renderOrder = 5; group.add(o); }
+    scene.add(group);
+    return { group, tele, beam, core, origin: new V3(), beamT: 0, flash: 0 };
+  }
+  function placeBeam(mesh, from, to, extra) {
+    const dir = _ab.subVectors(to, from);
+    const len = dir.length() + extra;
+    dir.normalize();
+    mesh.position.copy(from);
+    mesh.quaternion.setFromUnitVectors(UP, dir);
+    const r = mesh.userData.r;
+    mesh.scale.set(r, len, r);
+  }
+  let shake = 0;
+  function beamHit() {
+    const lost = Math.min(2, arrowsLeft);
+    arrowsLeft -= lost;
+    shake = 1;
+    sfx.beamHit();
+    ui.flashFx.classList.remove('on');
+    void ui.flashFx.offsetWidth;
+    ui.flashFx.classList.add('on');
+    flash(lost ? `白馬の光に打たれた — 矢を ${lost} 本失った` : '白馬の光に打たれた', 'warn');
+    // 舟が押し流される
+    const d = _ab.set(player.pos.x - camera.position.x, 0, 0);
+    player.vel.add(d.set(Math.random() - 0.5, 0, Math.random() - 0.5).normalize().multiplyScalar(2.5));
   }
 
   function spawn(kind, spotOverride) {
@@ -284,7 +409,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     const a = new Animal(kind, pool[Math.floor(Math.random() * pool.length)]);
     animals.push(a);
     if (kind === 'horse') {
-      flash('霧の向こうに白馬が現れた…', 'gold');
+      flash('白馬が現れた — 放たれる光に気をつけて', 'gold');
       sfx.chime();
     }
     return a;
@@ -431,7 +556,9 @@ export function createGame({ scene, camera, renderer, T, env }) {
     A.obj.quaternion.premultiply(an.q.root.quaternion.clone().invert());
     an.q.root.add(A.obj);
     an.state = 'hit';
+    an.wasHit = true;
     an.t = 0;
+    if (an.fx) { an.charge = -1; an.fx.tele.visible = false; }
     const s = an.spot;
     an.target = s.kind === 'shore' ? [s.fx, s.fy] : [s.fx, s.fy];
     sfx.hit(dist);
@@ -494,6 +621,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     for (const A of flying) scene.remove(A.obj);
     for (const s of stuck) scene.remove(s.obj);
     flying.length = stuck.length = 0;
+    shake = 0;
     for (const p of pops) p.el.remove();
     pops.length = 0;
   }
@@ -502,7 +630,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     elapsed = 0; timeLeft = ROUND_T; arrowsLeft = ARROWS; score = 0; shots = 0; hits = 0; reload = 0.4; longest = 0;
     tally.stag = tally.doe = tally.horse = 0;
     spawnT = 2.5;
-    horseAt = Math.random() < 0.7 ? rand(35, ROUND_T - 50) : -1;
+    horseAt = Math.random() < 0.85 ? rand(30, ROUND_T - 70) : -1;
     horseDone = false;
     const [x, y] = startPos();
     player.pos.set(x, 0, -y);
@@ -743,6 +871,11 @@ export function createGame({ scene, camera, renderer, T, env }) {
     camera.up.set(0, 1, 0);
     camera.lookAt(camera.position.clone().add(f));
     camera.rotateZ(roll * 0.6);
+    if (shake > 0) {
+      camera.rotateX((Math.random() - 0.5) * 0.03 * shake);
+      camera.rotateY((Math.random() - 0.5) * 0.03 * shake);
+      shake = Math.max(0, shake - dt * 1.5);
+    }
     player.zoom += ((player.zoomHeld ? 1 : 0) - player.zoom) * Math.min(1, dt * 8);
     const fov = 60 - player.zoom * 36;
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -817,7 +950,15 @@ export function createGame({ scene, camera, renderer, T, env }) {
       player.pitch += (2 * DEG - player.pitch) * dt;
     }
     for (const a of animals) a.update(dt);
-    for (let i = animals.length - 1; i >= 0; i--) if (animals[i].state === 'gone') { animals[i].dispose(); animals.splice(i, 1); }
+    for (let i = animals.length - 1; i >= 0; i--) {
+      const a = animals[i];
+      if (a.state !== 'gone') continue;
+      // 白馬が去ったら、時間が残っていればまた現れることも
+      if (a.kind === 'horse' && !a.wasHit && mode === 'play' && elapsed < ROUND_T - 45 && Math.random() < 0.6) {
+        horseAt = elapsed + rand(12, 25); horseDone = false;
+      }
+      a.dispose(); animals.splice(i, 1);
+    }
     updateArrows(dt);
     updatePops(dt);
     placeCamera(dt, sp);

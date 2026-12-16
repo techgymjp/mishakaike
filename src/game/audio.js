@@ -119,6 +119,27 @@ export const sfx = {
     o.connect(f).connect(g).connect(master);
     o.start(t); lfo.start(t); o.stop(t + 1.3); lfo.stop(t + 1.3);
   },
+  charge(d) { // 白馬が光を溜める
+    if (!ctx) return;
+    const t = ctx.currentTime, k = Math.max(0.35, att(d) * 2);
+    tone(t, 1.7, 'sine', 220, 880, 0.06 * k, 1.2);
+    tone(t, 1.7, 'sine', 331, 1320, 0.03 * k, 1.2);
+    noise(t, 1.7, 'bandpass', 3000, 6, 0.02 * k, 1.2);
+  },
+  beam() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    tone(t, 0.5, 'sawtooth', 1400, 180, 0.07, 0.005);
+    tone(t, 0.7, 'sine', 600, 90, 0.12, 0.005);
+    noise(t, 0.6, 'bandpass', 2400, 1.5, 0.12, 0.005);
+  },
+  beamHit() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    tone(t, 0.9, 'sine', 90, 40, 0.4, 0.005);
+    noise(t, 0.8, 'lowpass', 500, 0.7, 0.35, 0.005);
+    tone(t + 0.05, 1.2, 'triangle', 1800, 600, 0.04, 0.01);
+  },
   paddle() {
     if (!ctx) return;
     const t = ctx.currentTime;
