@@ -137,4 +137,5 @@ export default {
   'msg.revived': "नाव पर लौट आए — जारी रखें!",
   'result.revives': "{n} बार लौटे",
   'share.revives': "({n} बार लौटे)",
+  'load.audio': "ध्वनियाँ तैयार हो रही हैं…",
 };

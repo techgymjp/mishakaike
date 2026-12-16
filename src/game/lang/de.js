@@ -138,4 +138,5 @@ export default {
   'msg.revived': "Wieder im Boot — weiter geht’s!",
   'result.revives': "{n}× zurückgekehrt",
   'share.revives': "({n}× zurückgekehrt)",
+  'load.audio': "Klänge werden vorbereitet…",
 };

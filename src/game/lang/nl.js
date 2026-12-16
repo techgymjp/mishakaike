@@ -137,4 +137,5 @@ export default {
   'msg.revived': "Weer in de boot — ga door!",
   'result.revives': "{n}× teruggekeerd",
   'share.revives': "({n}× teruggekeerd)",
+  'load.audio': "Geluiden voorbereiden…",
 };

@@ -138,4 +138,5 @@ export default {
   'msg.revived': "배로 돌아왔다 — 계속하자",
   'result.revives': "부활 {n}회",
   'share.revives': "(부활 {n}회)",
+  'load.audio': "소리를 준비하는 중…",
 };

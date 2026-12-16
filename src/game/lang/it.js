@@ -137,4 +137,5 @@ export default {
   'msg.revived': "Di nuovo sulla barca — avanti!",
   'result.revives': "Ripreso {n}×",
   'share.revives': "(ripreso {n}×)",
+  'load.audio': "Preparazione dei suoni…",
 };

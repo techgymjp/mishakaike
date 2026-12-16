@@ -137,4 +137,5 @@ export default {
   'msg.revived': "Знову в човні — продовжуймо!",
   'result.revives': "Повернень: {n}",
   'share.revives': "(повернень: {n})",
+  'load.audio': "Підготовка звуків…",
 };

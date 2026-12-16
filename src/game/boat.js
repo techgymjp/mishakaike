@@ -68,6 +68,22 @@ export function createBoat() {
   hull.castShadow = true;
   hull.receiveShadow = true;
   g.add(hull);
+  // 艫 (とも) の板: 船体は艫で切れたままなので、断面をふさぐ (ないと後ろから見て池が透ける)
+  {
+    const tp = [], ti = [];
+    const yTop = 0.06 + D * 0.55; // u = −1 での舷の高さ
+    tp.push(0, yTop, L * 0.5);
+    for (let j = 0; j <= nv; j++) tp.push(pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2]);
+    for (let j = 0; j < nv; j++) ti.push(0, j + 1, j + 2);
+    const tg = new THREE.BufferGeometry();
+    tg.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3));
+    tg.setAttribute('uv', new THREE.Float32BufferAttribute(tp.flatMap((v, i) => (i % 3 === 2 ? [] : [v * 1.5])), 2));
+    tg.setIndex(ti);
+    tg.computeVertexNormals();
+    const transom = new THREE.Mesh(tg, wood);
+    transom.castShadow = true;
+    g.add(transom);
+  }
   // 船べり
   const rimPts = [];
   for (const side of [1, -1])

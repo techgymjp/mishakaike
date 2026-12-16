@@ -811,8 +811,9 @@ export function createGame({ scene, camera, renderer, T, env }) {
     shots++;
     reload = RELOAD_T;
     const obj = makeArrow();
-    // 射手が見えていれば弓の矢摺から、一人称なら目の少し前から
-    const p = archer.root.visible ? archer.restWorld() : eyeW.clone().addScaledVector(aimF, 0.6).add(new V3(0, -0.05, 0));
+    // 射手が見えていれば弓の矢摺から。一人称 (目線・遠見) なら目の 2m 前・少し下から:
+    // 近すぎると矢と尾がカメラの横から画面を横切って見える (矢の本体は p から 0.85m 後ろまである)
+    const p = archer.root.visible ? archer.restWorld() : eyeW.clone().addScaledVector(aimF, 2.0).add(new V3(0, -0.14, 0));
     // 押したときに○に重ねた所 (獲物・岸・水面。空なら 150m 先) に届くよう、落下と風を見込んで放つ角度を自動で決める
     const dir = ballistic(p, target);
     obj.position.copy(p).addScaledVector(dir, -0.85);
@@ -1501,10 +1502,11 @@ export function createGame({ scene, camera, renderer, T, env }) {
   // 右スティックの効き: 小さく倒すと微調整, 大きく倒すと素早く振り向く
   function updateAimStick(dt) {
     if (aimStick.id === null) return;
-    const curve = (v) => Math.sign(v) * Math.pow(Math.abs(v), 2.2);
-    const k = 1 - player.zoom * 0.65;
-    player.yaw -= curve(aimStick.x) * 1.7 * k * dt;
-    player.pitch = clamp(player.pitch - curve(aimStick.y) * 0.45 * k * dt, PITCH_MIN, PITCH_MAX);
+    // 効きは控えめに (最大でも毎秒 約 57° / 上下 約 14°)。遠見中はさらに 1/4 まで落とす
+    const curve = (v) => Math.sign(v) * Math.pow(Math.abs(v), 2.6);
+    const k = 1 - player.zoom * 0.75;
+    player.yaw -= curve(aimStick.x) * 1.0 * k * dt;
+    player.pitch = clamp(player.pitch - curve(aimStick.y) * 0.25 * k * dt, PITCH_MIN, PITCH_MAX);
   }
 
   if (IS_TOUCH) document.body.classList.add('touch');

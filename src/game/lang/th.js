@@ -137,4 +137,5 @@ export default {
   'msg.revived': "กลับขึ้นเรือแล้ว — ไปต่อ!",
   'result.revives': "ฟื้น {n} ครั้ง",
   'share.revives': "(ฟื้น {n} ครั้ง)",
+  'load.audio': "กำลังเตรียมเสียง…",
 };

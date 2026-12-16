@@ -138,4 +138,5 @@ export default {
   'msg.revived': "舟に戻った — 続けよう",
   'result.revives': "復活 {n} 回",
   'share.revives': "(復活 {n} 回)",
+  'load.audio': "音を準備中…",
 };

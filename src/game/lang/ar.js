@@ -137,4 +137,5 @@ export default {
   'msg.revived': "عدتَ إلى القارب — تابع!",
   'result.revives': "العودة {n} مرة",
   'share.revives': "(العودة {n} مرة)",
+  'load.audio': "جارٍ تجهيز الأصوات…",
 };

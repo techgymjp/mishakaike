@@ -137,4 +137,5 @@ export default {
   'msg.revived': "Yeniden teknede — devam!",
   'result.revives': "{n} kez dönüldü",
   'share.revives': "({n} kez dönüldü)",
+  'load.audio': "Sesler hazırlanıyor…",
 };

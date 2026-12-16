@@ -1,37 +1,122 @@
 // WebAudio による合成効果音 (外部音源なし)
-let ctx = null, master = null, ambient = null, muted = false, reverb = null, reverbIn = null;
+//
+// 効果音は下の「レシピ」(発振器・フィルタ・残響の組み合わせ) で作るが、プレイ中にその場で合成すると
+// 3D 描画と重なってスマホでは音声処理が追いつかず音がビリつく。そこでゲーム開始前の読み込み中に
+// OfflineAudioContext で全部を音声データ (AudioBuffer) に書き出しておき、プレイ中はそれを鳴らすだけにする。
+let ctx = null, master = null, ambient = null, muted = false, reverbIn = null;
+let live = null; // 実際に音を出す AudioContext とその出力 (ctx / master はオフライン書き出し中だけ差し替わる)
 
 export function initAudio() {
-  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+  if (live) { if (live.ctx.state === 'suspended') live.ctx.resume(); return; }
+  let c;
   try {
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    try { c = new AC({ latencyHint: 'playback' }); } catch (e) { c = new AC(); }
   } catch (e) { return; }
-  master = ctx.createGain();
-  master.gain.value = muted ? 0 : 0.8;
-  const comp = ctx.createDynamicsCompressor();
+  const m = c.createGain();
+  m.gain.value = muted ? 0 : 0.8;
+  const comp = c.createDynamicsCompressor();
   comp.threshold.value = -14; comp.ratio.value = 4;
-  master.connect(comp).connect(ctx.destination);
-  // 山の池の響き (残響) — 合成したインパルス応答
-  reverb = ctx.createConvolver();
-  const len = Math.floor(ctx.sampleRate * 3.2);
-  const ir = ctx.createBuffer(2, len, ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) {
-    const d = ir.getChannelData(ch);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * (i < 400 ? i / 400 : 1);
-  }
-  reverb.buffer = ir;
-  reverbIn = ctx.createGain();
-  reverbIn.gain.value = 0.5;
-  reverbIn.connect(reverb).connect(master);
+  m.connect(comp).connect(c.destination);
+  live = { ctx: c, master: m };
+  ctx = c; master = m; reverbIn = null; // その場で鳴らす音 (環境音など) には重い残響をかけない
+  NB = null;
 }
 
 /** 音楽モジュール用: AudioContext と出力先 */
-export function getAudio() { return ctx ? { ctx, master, reverb: reverbIn } : null; }
+export function getAudio() { return live ? { ctx: live.ctx, master: live.master } : null; }
 
 export function toggleMute() {
   muted = !muted;
-  if (master) master.gain.value = muted ? 0 : 0.8;
+  if (live) live.master.gain.value = muted ? 0 : 0.8;
   return muted;
+}
+
+// ---------------------------------------------------------------- 書き出し (読み込み中に 1 回だけ)
+const SR = 44100; // 効果音のサンプリング周波数 (モノラル)
+let IR = null;    // 山の池の響き (残響) — 合成したインパルス応答
+function makeIR(rate, sec, curve, ch = 2) {
+  const len = Math.floor(rate * sec);
+  const ir = new AudioBuffer({ length: len, sampleRate: rate, numberOfChannels: ch });
+  for (let c = 0; c < ch; c++) {
+    const d = ir.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, curve) * (i < 400 ? i / 400 : 1);
+  }
+  return ir;
+}
+/** 末尾を短くフェードアウトして、切れ目のプツッという音を防ぐ */
+function fadeTail(buf, sec = 0.08) {
+  const n = Math.min(buf.length, Math.floor(buf.sampleRate * sec));
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < n; i++) d[buf.length - 1 - i] *= i / n;
+  }
+  return buf;
+}
+/** レシピ fn を、残響込みで dur 秒の音声データに書き出す */
+async function bake(fn, dur, reverbAmt = 0.5) {
+  const oc = new OfflineAudioContext(1, Math.ceil(SR * dur), SR);
+  const m = oc.createGain();
+  m.connect(oc.destination);
+  const saved = [ctx, master, reverbIn, NB];
+  ctx = oc; master = m; NB = NOISE;
+  if (reverbAmt > 0) {
+    const conv = oc.createConvolver();
+    conv.buffer = IR;
+    reverbIn = oc.createGain();
+    reverbIn.gain.value = reverbAmt;
+    reverbIn.connect(conv).connect(m);
+  } else reverbIn = null;
+  try { fn(); } finally { [ctx, master, reverbIn, NB] = saved; }
+  return fadeTail(await oc.startRendering());
+}
+
+const BUF = {};   // 名前 → 書き出した音声データ (ばらつきのある音は複数)
+let NOISE = null;
+let ready = null;
+/** ゲーム開始前に呼ぶ。全部の効果音を音声データにする */
+export function preloadAudio() {
+  if (ready) return ready;
+  ready = (async () => {
+    if (typeof OfflineAudioContext === 'undefined') return;
+    NOISE = new AudioBuffer({ length: SR * 2, sampleRate: SR, numberOfChannels: 1 });
+    { const d = NOISE.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    IR = makeIR(SR, 3.2, 3.2);
+    const jobs = [];
+    const add = (name, dur, fn, variants = 1, rv = 0.5) => {
+      BUF[name] = [];
+      for (let v = 0; v < variants; v++) jobs.push(bake(fn, dur, rv).then((b) => BUF[name].push(b)));
+    };
+    for (const [name, [dur, variants]] of Object.entries(SFX_LEN)) add(name, dur, () => gen[name](1), variants);
+    add('click', 0.5, () => gen.click(), 1, 0);
+    add('empty', 0.2, () => gen.empty(), 1, 0);
+    for (const [name, dur, variants] of [['tit', 2.4, 3], ['uguisu', 3.2, 2], ['shrike', 1.6, 2], ['crow', 2.2, 3], ['cricket', 0.8, 3]]) {
+      add('bird_' + name, dur, () => birds[name](0, 1), variants, 0.35);
+    }
+    await Promise.all(jobs);
+  })().catch((e) => { console.warn('audio preload failed', e); });
+  return ready;
+}
+// 書き出す効果音: 名前 → [長さ (残響の余韻込み) 秒, ばらつきの数]
+const SFX_LEN = {
+  release: [2.6, 2], draw: [2.2, 2], nock: [1.4, 2], thud: [1.6, 2], hit: [2.4, 2], splash: [1.8, 2],
+  plunge: [3.0, 2], alarm: [1.8, 2], hooves: [2.4, 3], neigh: [3.0, 1], charge: [3.6, 1], beam: [2.4, 1],
+  beamPass: [2.2, 1], beamHit: [3.2, 1], paddle: [1.8, 3], fanfare: [5.6, 1], chime: [2.6, 1],
+};
+/** 書き出した音を鳴らす (なければ false) */
+function play(name, gain = 1, rate = 1) {
+  const list = BUF[name];
+  if (!live || !list || !list.length) return false;
+  const c = live.ctx;
+  const s = c.createBufferSource();
+  s.buffer = list[Math.floor(Math.random() * list.length)];
+  s.playbackRate.value = rate;
+  if (gain !== 1) {
+    const g = c.createGain(); g.gain.value = gain;
+    s.connect(g).connect(live.master);
+  } else s.connect(live.master);
+  s.start();
+  return true;
 }
 
 function noiseBuf(sec = 1) {
@@ -75,7 +160,7 @@ function tone(t, dur, type, f0, f1, peak, a = 0.005, out = master) {
 // 距離による減衰
 const att = (d) => Math.max(0.08, Math.min(1, 25 / Math.max(d, 1)));
 
-export const sfx = {
+const gen = {
   release() { // 弦音: 弦が鳴る「ビィン」+ 弓の反動 + 矢の風切り
     if (!ctx) return;
     const t = ctx.currentTime;
@@ -247,20 +332,20 @@ export const sfx = {
     if (t > A.birdT) {
       A.birdT = t + (morning ? 3 : 6) + Math.random() * (season === 'winter' ? 16 : 9);
       const r = Math.random();
-      if (season === 'spring' && r < 0.45) birds.uguisu(t);
-      else if (season === 'winter') { if (r < 0.5) birds.crow(t); else birds.tit(t, 0.6); }
-      else if ((season === 'autumn' || season === 'lateAutumn') && r < 0.25) birds.shrike(t);
-      else if (evening && r < 0.35) birds.crow(t);
-      else birds.tit(t, 1);
+      if (season === 'spring' && r < 0.45) bird('uguisu', t);
+      else if (season === 'winter') { if (r < 0.5) bird('crow', t); else bird('tit', t, 0.6); }
+      else if ((season === 'autumn' || season === 'lateAutumn') && r < 0.25) bird('shrike', t);
+      else if (evening && r < 0.35) bird('crow', t);
+      else bird('tit', t, 1);
     }
     // 秋の夕暮れは虫の声
     if ((season === 'autumn' || season === 'lateAutumn') && evening && t > A.bugT) {
       A.bugT = t + 0.6 + Math.random() * 1.2;
-      birds.cricket(t);
+      bird('cricket', t);
     }
   },
   stopAmbient() {
-    if (!ambient) return;
+    if (!ambient || !live) return;
     const t = ctx.currentTime;
     for (const g of [ambient.w.g, ambient.lap.g, ambient.lg]) g.gain.setTargetAtTime(0, t, 0.3);
   },
@@ -272,7 +357,34 @@ export const sfx = {
   },
 };
 
+// 鳴らす側。書き出し済みならそれを鳴らし、まだなら (読み込み直後など) その場で合成する
+const fallback = (name, ...a) => { if (live) { ctx = live.ctx; master = live.master; gen[name](...a); } };
+export const sfx = {
+  release: () => play('release') || fallback('release'),
+  draw: () => play('draw') || fallback('draw'),
+  nock: () => play('nock') || fallback('nock'),
+  thud: (d) => play('thud', att(d)) || fallback('thud', d),
+  hit: (d) => play('hit', att(d)) || fallback('hit', d),
+  splash: (d) => play('splash', att(d)) || fallback('splash', d),
+  plunge: (d, big = 1) => play('plunge', att(d) * big) || fallback('plunge', d, big),
+  alarm: (d) => play('alarm', att(d), 0.96 + Math.random() * 0.08) || fallback('alarm', d),
+  hooves: (d) => play('hooves', att(d)) || fallback('hooves', d),
+  neigh: (d) => play('neigh', att(d)) || fallback('neigh', d),
+  charge: (d) => play('charge', Math.max(0.35, att(d) * 2) / 2) || fallback('charge', d),
+  beam: () => play('beam') || fallback('beam'),
+  beamPass: () => play('beamPass') || fallback('beamPass'),
+  beamHit: () => play('beamHit') || fallback('beamHit'),
+  paddle: () => play('paddle', 1, 0.92 + Math.random() * 0.16) || fallback('paddle'),
+  fanfare: () => play('fanfare') || fallback('fanfare'),
+  chime: () => play('chime') || fallback('chime'),
+  empty: () => play('empty') || fallback('empty'),
+  click: () => play('click') || fallback('click'),
+  ambient: (...a) => { if (live) { ctx = live.ctx; master = live.master; gen.ambient(...a); } },
+  stopAmbient: () => gen.stopAmbient(),
+};
+
 // ---------------------------------------------------------------- 森の生き物
+function bird(name, t, k = 1) { if (!play('bird_' + name, k)) birds[name](t, k); }
 const birds = {
   tit(t, k) { // カラ類「ツツピー」
     const base = 3200 + Math.random() * 1200, n = 2 + Math.floor(Math.random() * 3);

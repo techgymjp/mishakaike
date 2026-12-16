@@ -6,13 +6,17 @@ import { createWater } from './water.js';
 import { createForest } from './trees.js';
 import { clamp, smoothstep } from './util.js';
 import { createGame } from './game/game.js';
+import { preloadAudio } from './game/audio.js';
+import { preloadMusic } from './game/music.js';
 import { createMist } from './mist.js';
 import { detectLang, setLang, t } from './game/i18n.js';
 
 await setLang(detectLang());
 
 const params = new URLSearchParams(location.search);
-const QUALITY = { low: 0.45, mid: 0.75, high: 1 }[params.get('q')] ?? (matchMedia('(pointer: coarse)').matches ? 0.45 : 1);
+// スマホ・タブレット (とアプリ) は描画を軽くする: 解像度は端末の画素の等倍まで、影は小さく間引いて更新
+const MOBILE = matchMedia('(pointer: coarse)').matches || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const QUALITY = { low: 0.45, mid: 0.75, high: 1 }[params.get('q')] ?? (MOBILE ? 0.45 : 1);
 const progress = document.getElementById('progress');
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
@@ -20,7 +24,7 @@ const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeou
 const canvas = document.getElementById('c');
 const STILL = params.has('still'); // 検証用: 1フレームずつ描画
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: STILL });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY < 1 ? 1.5 : 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, MOBILE ? 1 : QUALITY < 1 ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.85;
@@ -45,7 +49,9 @@ const hemi = new THREE.HemisphereLight(0xc4d6ee, 0x5c4c3c, 0.9);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1dd, 2.4);
 sun.castShadow = true;
-sun.shadow.mapSize.set(QUALITY < 1 ? 2048 : 4096, QUALITY < 1 ? 2048 : 4096);
+const SHADOW = MOBILE ? 1024 : QUALITY < 1 ? 2048 : 4096;
+sun.shadow.mapSize.set(SHADOW, SHADOW);
+if (MOBILE) renderer.shadowMap.autoUpdate = false; // 影は 2 フレームに 1 回だけ描き直す
 const sc = sun.shadow.camera;
 sc.left = sc.bottom = -330;
 sc.right = sc.top = 330;
@@ -100,6 +106,10 @@ let T, terrain, water, forest, game, mist;
 let windDir = 0.6;
 
 async function init() {
+  // 効果音と BGM を音声データに書き出す (地形の読み込みと並行。プレイ中に合成すると音がビリつくため)。
+  // 効果音はゲーム開始前に必ずそろえる。BGM は時間がかかるので、できしだい流れ始める
+  const sound = preloadAudio();
+  preloadMusic();
   progress.textContent = t('load.terrain');
   T = await loadTerrain('data');
   await nextFrame();
@@ -127,6 +137,8 @@ async function init() {
     `中心 ${m.origin.lat.toFixed(5)}°N, ${m.origin.lon.toFixed(5)}°E`;
   game = createGame({ scene, camera, renderer, T, env });
   await game.boot();
+  progress.textContent = t('load.audio');
+  await sound;
   document.getElementById('loading').classList.add('done');
   window.__ready = true;
 }
@@ -325,6 +337,7 @@ function loop() {
     water.material.uniforms.wind.value = state.wind;
     if ((frame++ & 15) === 0)
       elevEl.textContent = Math.round(T.heightAt(c.x, -c.z) + T.meta.waterLevel).toLocaleString();
+    if (MOBILE && (frame & 1) === 0) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
     game.renderOverlay();
   }
@@ -345,6 +358,7 @@ window.__still = (view, opts = {}) => {
   forest.update(camera.position, true);
   if (mist) mist.update(0.016, state.fog + (1 - smoothstep(7, 9.5, state.hour)) * 0.15, state.wind, windDir, scene.fog.color);
   if (water) water.material.uniforms.wind.value = state.wind;
+  renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
   if (opts.overlay) game.renderOverlay();
   return true;

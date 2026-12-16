@@ -48,7 +48,6 @@ const MEL = {
 
 let A = null;
 let on = true;
-let nextBeat = 0, beatT = 0;
 const st = { scene: 'title', mood: 'calm', tempo: 58, sc: {}, vol: 0.5, cycle: 0, voice: 0 };
 
 // ---------------------------------------------------------------- 楽器
@@ -191,24 +190,13 @@ function shimmer(t, dur, level) {
 
 // ---------------------------------------------------------------- 演奏
 // 拍の位置を進めながら、少し先まで音を予約する
-function tick() {
-  if (!A) return;
-  const now = A.ctx.currentTime;
-  const spb = 60 / st.tempo;
-  while (beatT < now + 0.4) {
-    if (on) playBeat(nextBeat, beatT, spb);
-    nextBeat += 0.5;
-    beatT += spb / 2;
-  }
-}
-
-function playBeat(b, t, spb) {
+function playBeat(b, t, spb, fixedMood = null) {
   const inCycle = b % 32; // 1 周期 = 32 拍 (和音 4 つ)
   const ci = Math.floor(inCycle / 8);
   if (inCycle === 0) {
     st.cycle++;
     // 場面に応じて長調/短調を周期の頭で切り替える
-    st.mood = st.scene === 'horse' || st.misty ? 'mist' : 'calm';
+    st.mood = fixedMood || (st.scene === 'horse' || st.misty ? 'mist' : 'calm');
   }
   const prog = PROG[st.mood];
   const ch = prog[ci];
@@ -255,51 +243,136 @@ function playBeat(b, t, spb) {
 }
 
 // ---------------------------------------------------------------- 公開
+/** 残響・こだまの経路を作る */
+function buildGraph(ctx, dest, irRate) {
+  const bus = ctx.createGain();
+  bus.connect(dest);
+  // 長い残響 (5.5 秒、ステレオ)
+  const conv = ctx.createConvolver();
+  const len = Math.floor(irRate * 5.5);
+  const ir = new AudioBuffer({ length: len, sampleRate: irRate, numberOfChannels: 2 });
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6) * Math.min(1, i / 1200);
+  }
+  conv.buffer = ir;
+  const verb = ctx.createGain();
+  verb.gain.value = 0.55;
+  const verbLp = ctx.createBiquadFilter(); verbLp.type = 'lowpass'; verbLp.frequency.value = 4200;
+  verb.connect(verbLp).connect(conv).connect(bus);
+  // こだま (左右に跳ねるディレイ)
+  const echo = ctx.createGain();
+  echo.gain.value = 0.35;
+  const dl = ctx.createDelay(2), dr = ctx.createDelay(2);
+  const spb = 60 / st.tempo;
+  dl.delayTime.value = spb * 0.75; dr.delayTime.value = spb * 0.75;
+  const fb = ctx.createGain(); fb.gain.value = 0.42;
+  const elp = ctx.createBiquadFilter(); elp.type = 'lowpass'; elp.frequency.value = 2400;
+  const pl = pan(-0.7, ctx), pr = pan(0.7, ctx);
+  echo.connect(dl);
+  dl.connect(elp).connect(pl); pl.connect(bus); pl.connect(verb);
+  elp.connect(dr); dr.connect(pr); pr.connect(bus);
+  dr.connect(fb).connect(dl);
+  return { ctx, bus, verb, echo };
+}
+
+// ---------------------------------------------------------------- 書き出し
+// その場で合成すると (和音だけで発振器 20 本 + 長い残響 + こだま) スマホでは音がビリつくので、
+// 読み込み中に「穏やか」「靄」の 2 曲と白馬の場面の鼓動を、切れ目なく繰り返せる音声データにしておく。
+// プレイ中は場面に合わせて音量を切り替えるだけ
+const MR = 22050;  // 音楽のサンプリング周波数 (柔らかい音なのでこれで足りる)
+const TAIL = 6;    // 残響・こだまの余韻 (ループの頭に重ねて継ぎ目をなくす)
+let LOOPS = null, loadingP = null, pendingStart = false;
+let L = null;      // 再生中 { out, calm, mist, horse, ctx }
+async function render(sec, schedule, loop) {
+  const spb = 60 / st.tempo;
+  const len = Math.round(sec * MR);
+  const oc = new OfflineAudioContext(2, len + TAIL * MR, MR);
+  const saved = A, sv = { ...st };
+  A = buildGraph(oc, oc.destination, MR);
+  try { schedule(spb); } finally { A = saved; Object.assign(st, sv); }
+  const full = await oc.startRendering();
+  if (!loop) return full;
+  const out = new AudioBuffer({ length: len, sampleRate: MR, numberOfChannels: 2 });
+  for (let c = 0; c < 2; c++) {
+    const src = full.getChannelData(c), dst = out.getChannelData(c);
+    dst.set(src.subarray(0, len));
+    for (let i = 0; len + i < src.length; i++) dst[i % len] += src[len + i]; // 余韻を頭に回す
+  }
+  return out;
+}
+/** ゲーム開始前に呼ぶ */
+export function preloadMusic() {
+  if (loadingP) return loadingP;
+  loadingP = (async () => {
+    if (typeof OfflineAudioContext === 'undefined') return;
+    const spb = 60 / st.tempo;
+    // 旋律 2 つぶん (64 拍 ≒ 66 秒) を 1 ループにする
+    const mood = (m) => render(64 * spb, (spb) => {
+      st.scene = 'play'; st.cycle = -1;
+      for (let b = 0; b < 64; b += 0.5) playBeat(b, b * spb, spb, m);
+    }, true);
+    const horse = render(32 * spb, (spb) => {
+      for (let b = 0; b < 32; b += 0.5) {
+        const t = b * spb;
+        if (b % 4 === 0) heartbeat(t, 1);
+        if (b % 4 === 0.5) heartbeat(t, 0.55);
+        if (b % 16 === 8) shimmer(t, spb * 6, 0.012);
+      }
+    }, true);
+    // 白馬を射止めた: 光が昇るような上行アルペジオ
+    const triumph = render(5.5, () => {
+      [62, 66, 69, 73, 74, 78, 81, 85, 86].forEach((m, i) => bell(0.02 + i * 0.11, m, 0.05, (i / 8 - 0.5) * 1.2));
+      shimmer(0.3, 4, 0.02);
+      pad(0.02, [50, 57, 61, 64, 66, 69], 5, 0.12);
+    }, false);
+    const [calm, mist, hb, tr] = await Promise.all([mood('calm'), mood('mist'), horse, triumph]);
+    LOOPS = { calm, mist, horse: hb, triumph: tr };
+  })().catch((e) => { console.warn('music preload failed', e); });
+  return loadingP;
+}
+function startLoops(au) {
+  const { ctx, master } = au;
+  const out = ctx.createGain();
+  out.gain.value = on ? st.vol : 0;
+  out.connect(master);
+  const t0 = ctx.currentTime + 0.1;
+  const mk = (buf) => {
+    const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true;
+    const g = ctx.createGain(); g.gain.value = 0;
+    s.connect(g).connect(out);
+    s.start(t0);
+    return g;
+  };
+  // 2 曲は同じ長さなので、同時に回して音量だけ切り替えれば拍がずれない (鼓動は半分の長さ)
+  L = { out, ctx, calm: mk(LOOPS.calm), mist: mk(LOOPS.mist), horse: mk(LOOPS.horse) };
+  mixLoops(0.1);
+}
+/** 場面と景色に合わせて、2 曲と鼓動の音量を切り替える */
+function mixLoops(tc = 1.5) {
+  if (!L) return;
+  const t = L.ctx.currentTime;
+  const mist = st.scene === 'horse' || st.misty;
+  const quiet = st.scene === 'title' || st.scene === 'result' ? 0.8 : 1;
+  L.calm.gain.setTargetAtTime(mist ? 0 : quiet, t, tc);
+  L.mist.gain.setTargetAtTime(mist ? quiet : 0, t, tc);
+  L.horse.gain.setTargetAtTime(st.scene === 'horse' ? 1 : 0, t, tc * 0.5);
+}
+
 export const music = {
   /** 最初のユーザー操作の後に呼ぶ */
   start() {
     const au = getAudio();
-    if (!au || A) return;
-    const ctx = au.ctx;
-    const bus = ctx.createGain();
-    bus.gain.value = on ? st.vol : 0;
-    bus.connect(au.master);
-    // 長い残響 (5.5 秒、ステレオ)
-    const conv = ctx.createConvolver();
-    const len = Math.floor(ctx.sampleRate * 5.5);
-    const ir = ctx.createBuffer(2, len, ctx.sampleRate);
-    for (let c = 0; c < 2; c++) {
-      const d = ir.getChannelData(c);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6) * Math.min(1, i / 1200);
-    }
-    conv.buffer = ir;
-    const verb = ctx.createGain();
-    verb.gain.value = 0.55;
-    const verbLp = ctx.createBiquadFilter(); verbLp.type = 'lowpass'; verbLp.frequency.value = 4200;
-    verb.connect(verbLp).connect(conv).connect(bus);
-    // こだま (左右に跳ねるディレイ)
-    const echo = ctx.createGain();
-    echo.gain.value = 0.35;
-    const dl = ctx.createDelay(2), dr = ctx.createDelay(2);
-    const spb = 60 / st.tempo;
-    dl.delayTime.value = spb * 0.75; dr.delayTime.value = spb * 0.75;
-    const fb = ctx.createGain(); fb.gain.value = 0.42;
-    const elp = ctx.createBiquadFilter(); elp.type = 'lowpass'; elp.frequency.value = 2400;
-    const pl = pan(-0.7, ctx), pr = pan(0.7, ctx);
-    echo.connect(dl);
-    dl.connect(elp).connect(pl); pl.connect(bus); pl.connect(verb);
-    elp.connect(dr); dr.connect(pr); pr.connect(bus);
-    dr.connect(fb).connect(dl);
-    A = { ctx, bus, verb, echo };
-    beatT = ctx.currentTime + 0.3;
-    nextBeat = 0;
-    setInterval(tick, 80);
+    if (!au || L) return;
+    if (LOOPS) { startLoops(au); return; }
+    // 書き出しがまだなら、終わりしだい始める
+    if (!pendingStart) { pendingStart = true; preloadMusic().then(() => { pendingStart = false; const a = getAudio(); if (a && !L && LOOPS) startLoops(a); }); }
   },
   /** 場面: title / play / horse / result */
   setScene(scene) {
     if (st.scene === scene) return;
     st.scene = scene;
-    if (scene === 'horse' && A) shimmer(A.ctx.currentTime + 0.05, 4, 0.015);
+    mixLoops();
   },
   /** 景色に合わせて調と明るさを変える */
   setScenery(sc) {
@@ -307,18 +380,19 @@ export const music = {
     const hour = sc.hour ?? 12;
     st.misty = (sc.fog ?? 0) > 0.38 || hour > 15.8 || hour < 7 || sc.season === 'winter';
     st.bright = sc.season === 'spring' ? 0.9 : sc.season === 'autumn' ? 0.7 : sc.season === 'winter' ? 0.3 : 0.5;
+    mixLoops();
   },
   /** 白馬を射止めた: 光が昇るような上行アルペジオ */
   triumph() {
-    if (!A || !on) return;
-    const t = A.ctx.currentTime + 0.05;
-    [62, 66, 69, 73, 74, 78, 81, 85, 86].forEach((m, i) => bell(t + i * 0.11, m, 0.05, (i / 8 - 0.5) * 1.2));
-    shimmer(t + 0.3, 4, 0.02);
-    pad(t, [50, 57, 61, 64, 66, 69], 5, 0.12);
+    if (!L || !on || !LOOPS) return;
+    const s = L.ctx.createBufferSource();
+    s.buffer = LOOPS.triumph;
+    s.connect(L.out);
+    s.start();
   },
   toggle() {
     on = !on;
-    if (A) A.bus.gain.setTargetAtTime(on ? st.vol : 0, A.ctx.currentTime, 0.3);
+    if (L) L.out.gain.setTargetAtTime(on ? st.vol : 0, L.ctx.currentTime, 0.3);
     try { localStorage.setItem('mishaka_bgm', on ? '1' : '0'); } catch (e) { /* noop */ }
     return on;
   },

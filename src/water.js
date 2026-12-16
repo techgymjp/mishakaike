@@ -155,14 +155,16 @@ export function createWater(T, renderer) {
   depthMap.magFilter = depthMap.minFilter = THREE.LinearFilter;
   depthMap.needsUpdate = true;
 
-  const pr = Math.min(window.devicePixelRatio, 2);
+  // 映り込みは景色をもう一度描くので重い。スマホでは解像度を半分にし、マルチサンプルもしない
+  const mobile = matchMedia('(pointer: coarse)').matches || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const pr = mobile ? 0.5 : Math.min(window.devicePixelRatio, 2) * 0.75;
   const water = new Reflector(geo, {
     shader: WaterShader,
-    textureWidth: Math.round(window.innerWidth * pr * 0.75),
-    textureHeight: Math.round(window.innerHeight * pr * 0.75),
+    textureWidth: Math.round(window.innerWidth * pr),
+    textureHeight: Math.round(window.innerHeight * pr),
     clipBias: 0.002,
     color: new THREE.Color(0xffffff),
-    multisample: 4,
+    multisample: mobile ? 0 : 4,
   });
   water.rotation.x = -Math.PI / 2;
   water.position.y = 0.0;

@@ -137,4 +137,5 @@ export default {
   'msg.revived': "Kembali di perahu — lanjutkan!",
   'result.revives': "Bangkit {n}×",
   'share.revives': "(bangkit {n}×)",
+  'load.audio': "Menyiapkan suara…",
 };
