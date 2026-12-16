@@ -1486,12 +1486,13 @@ export function createGame({ scene, camera, renderer, T, env }) {
     const cz = player.pos.z + Math.cos(player.heading) * back;
     eyeW.set(cx, EYE + bob, cz);
     const f = aimF.set(-Math.sin(player.yaw) * Math.cos(player.pitch), Math.sin(player.pitch), -Math.cos(player.yaw) * Math.cos(player.pitch));
-    // 肩越し: 射手の右後ろ上から、矢の線が aimD 先で照準の中心に来るように見る
+    // 肩越し: 射手の斜め右後ろ上から、矢の線が aimD 先で照準の中心に来るように見る
     // 遠見のときと一人称のときは射手の目へ寄る
     const k = thirdPerson ? smoothstep(0.15, 0.85, player.zoom) : 1;
     const right = _ab.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
-    camera.position.copy(eyeW).addScaledVector(f, -2.8 * (1 - k)).addScaledVector(right, 0.8 * (1 - k));
-    camera.position.y += 0.5 * (1 - k);
+    // 斜め後ろ (右後ろ 約 23°・少し引いて全身を入れる) から: 弓手・引き手・羽の形がよく見える
+    camera.position.copy(eyeW).addScaledVector(f, -3.4 * (1 - k)).addScaledVector(right, 1.45 * (1 - k));
+    camera.position.y += 0.45 * (1 - k);
     camera.position.y = Math.max(camera.position.y, 0.45);
     camera.up.set(0, 1, 0);
     camera.lookAt(_ac.copy(eyeW).addScaledVector(f, aimD));
