@@ -17,7 +17,7 @@ const UNITS = {
   production: {
     interstitial: '',
     rewarded: '',
-    banner: '',
+    banner: 'ca-app-pub-6411535997477460/4046382056',
   },
 };
 const RETRY_MS = 20000; // 読み込みに失敗したら少し待って再挑戦する
