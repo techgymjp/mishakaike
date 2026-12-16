@@ -412,18 +412,21 @@ export function createGame({ scene, camera, renderer, T, env }) {
 
   function spawn(kind, spotOverride) {
     const px = player.pos.x, py = -player.pos.z;
-    const minD = kind === 'horse' ? 60 : 38;
+    // 池は本体が約 100m 四方 (端から端で 130〜140m)。出現は「対岸」と言える距離まで
+    const minD = kind === 'horse' ? 45 : 22;
     let pool;
     if (spotOverride) pool = [spotOverride];
     else {
       const useRoad = kind !== 'horse' && roadSpots.length && Math.random() < 0.3;
-      pool = (useRoad ? roadSpots : shoreSpots).filter((s) => {
+      const pick = (maxD) => (useRoad ? roadSpots : shoreSpots).filter((s) => {
         const dd = Math.hypot(s.x - px, s.y - py);
-        return dd > minD && dd < (kind === 'horse' ? 140 : 160) && !animals.some((a) => Math.hypot(a.x - s.x, a.y - s.y) < 12);
+        return dd > minD && dd < maxD && !animals.some((a) => Math.hypot(a.x - s.x, a.y - s.y) < 12);
       });
+      pool = pick(kind === 'horse' ? 100 : 95);
+      if (!pool.length) pool = pick(140); // 舟が端にいて近場に場所がないとき
       if (kind === 'horse' && pool.length) {
         pool.sort((a, b) => Math.hypot(b.x - px, b.y - py) - Math.hypot(a.x - px, a.y - py));
-        pool = pool.slice(0, Math.max(3, pool.length >> 2));
+        pool = pool.slice(0, Math.max(3, pool.length >> 1));
       }
     }
     if (!pool.length) return null;
