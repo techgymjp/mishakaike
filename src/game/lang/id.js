@@ -128,4 +128,13 @@ export default {
   'poem.autumn': 'Daun gugur yang menyala terpantul di kolam',
   'poem.lateAutumn': 'Larch gundul dan birch putih berdiri dalam hening',
   'poem.winter': 'Di hutan berselimut salju, napasmu menjadi putih',
+  'title.privacy': "Kebijakan Privasi",
+  'title.adSettings': "Pengaturan iklan",
+  'revive.title': "Kembali ke perahu?",
+  'revive.lead': "Tonton iklan untuk naik kembali ke perahu dan lanjut (sekali per permainan).",
+  'revive.yes': "Tonton iklan & kembali",
+  'revive.no': "Selesai",
+  'msg.revived': "Kembali di perahu — lanjutkan!",
+  'result.revives': "Bangkit {n}×",
+  'share.revives': "(bangkit {n}×)",
 };

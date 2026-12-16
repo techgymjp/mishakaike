@@ -129,4 +129,13 @@ export default {
   'poem.autumn': '如火的红叶倒映在水镜之中',
   'poem.lateAutumn': '落尽叶子的落叶松与白桦静静伫立',
   'poem.winter': '雪覆森林，呼出的气息化作白雾',
+  'title.privacy': "隐私政策",
+  'title.adSettings': "广告设置",
+  'revive.title': "回到船上？",
+  'revive.lead': "观看广告即可从池中回到船上继续（仅限一次）。",
+  'revive.yes': "看广告回到船上",
+  'revive.no': "结束",
+  'msg.revived': "回到船上了——继续吧",
+  'result.revives': "复活 {n} 次",
+  'share.revives': "（复活 {n} 次）",
 };

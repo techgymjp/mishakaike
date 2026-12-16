@@ -129,4 +129,13 @@ export default {
   'poem.autumn': '燃えるような紅葉が水鏡に映る',
   'poem.lateAutumn': '葉を落としたカラマツと白樺が静かに佇む',
   'poem.winter': '雪をまとった森に息が白くなる',
+  'title.privacy': "プライバシーポリシー",
+  'title.adSettings': "広告の設定",
+  'revive.title': "舟に戻る?",
+  'revive.lead': "広告を見ると、池から舟に戻って続けられます (1 回だけ)。",
+  'revive.yes': "広告を見て舟に戻る",
+  'revive.no': "終える",
+  'msg.revived': "舟に戻った — 続けよう",
+  'result.revives': "復活 {n} 回",
+  'share.revives': "(復活 {n} 回)",
 };

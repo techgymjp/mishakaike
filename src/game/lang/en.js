@@ -128,4 +128,13 @@ export default {
   'poem.autumn': 'Blazing autumn leaves mirrored on the pond',
   'poem.lateAutumn': 'Bare larches and white birches stand in silence',
   'poem.winter': 'In the snow-clad forest, your breath turns white',
+  'title.privacy': "Privacy Policy",
+  'title.adSettings': "Ad settings",
+  'revive.title': "Back to the boat?",
+  'revive.lead': "Watch an ad to climb back into the boat and keep going (once per game).",
+  'revive.yes': "Watch ad & return",
+  'revive.no': "End game",
+  'msg.revived': "Back in the boat — keep going!",
+  'result.revives': "Revived {n}×",
+  'share.revives': "(revived {n}×)",
 };

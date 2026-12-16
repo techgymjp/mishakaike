@@ -188,3 +188,16 @@ body.playing #c { cursor: crosshair; }
 /* 結合文字・連結文字の言語では字間を空けない（文字が崩れるため） */
 html:is([lang="th"], [lang="ar"], [lang="hi"]) #game * { letter-spacing: 0 !important; }
 html:is([lang="th"], [lang="ar"], [lang="hi"]) #game .gt { padding-left: 0; }
+/* タイトル下部: プライバシーポリシー・広告の設定・バージョン */
+#game .legal { margin-top: 12px; font-size: 11px; opacity: 0.6; display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; }
+#game .legal a { color: inherit; }
+#game button.linkBtn { background: none; border: none; padding: 0; font-size: 11px; text-decoration: underline; color: inherit; }
+#game .legal [hidden] { display: none; }
+/* 舟に戻る (リワード広告) */
+#gRevive .lead { font-size: 13px; }
+#gRevive .reviveTime { height: 3px; margin-top: 14px; background: rgba(255,255,255,0.12); border-radius: 2px; overflow: hidden; }
+#gReviveBar { height: 100%; width: 100%; background: #6fc1a6; }
+/* バナー広告 (アプリ) の高さぶん、カードを上に寄せる */
+#game .card { top: calc(50% - var(--banner-h, 0px) / 2); max-height: calc(94vh - var(--banner-h, 0px)); }
+/* アプリではパソコンの操作列を出さない */
+body.native #game .keys tr > :nth-child(2) { display: none; }

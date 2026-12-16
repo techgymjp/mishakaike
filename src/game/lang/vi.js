@@ -128,4 +128,13 @@ export default {
   'poem.autumn': 'Lá thu rực cháy soi bóng xuống hồ',
   'poem.lateAutumn': 'Thông trơ cành và bạch dương trắng lặng lẽ đứng',
   'poem.winter': 'Giữa rừng phủ tuyết, hơi thở hóa trắng',
+  'title.privacy': "Chính sách quyền riêng tư",
+  'title.adSettings': "Cài đặt quảng cáo",
+  'revive.title': "Quay lại thuyền?",
+  'revive.lead': "Xem quảng cáo để leo lại lên thuyền và chơi tiếp (một lần mỗi ván).",
+  'revive.yes': "Xem quảng cáo và quay lại",
+  'revive.no': "Kết thúc",
+  'msg.revived': "Đã lên lại thuyền — tiếp tục!",
+  'result.revives': "Hồi sinh {n} lần",
+  'share.revives': "(hồi sinh {n} lần)",
 };

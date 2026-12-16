@@ -6,6 +6,8 @@
   <title>御射鹿 — 舟から射る | 御射鹿池 3D</title>
   <meta name="description" content="長野県茅野市・奥蓼科の御射鹿池を3Dで再現。舟の上から岸辺に現れる鹿や白馬を弓で射るWebゲーム。季節・時間・靄・さざ波は毎回変わります。" />
   <link rel="stylesheet" href="style.css" />
+  <script src="src/ads-config.js"></script>
+  <script src="src/build-info.js"></script>
   <script type="importmap">
     {
       "imports": {
@@ -48,6 +50,11 @@
         <label class="langSel">🌐 <select id="gLang" aria-label="Language"></select></label>
       </div>
       <div id="gBest"></div>
+      <div class="legal">
+        <a href="https://techgym.jp/privacy-policy/" target="_blank" rel="noopener" data-i18n="title.privacy">プライバシーポリシー</a>
+        <button id="gAdPrivacy" class="linkBtn" hidden data-i18n="title.adSettings">広告の設定</button>
+        <span id="gVersion"></span>
+      </div>
     </section>
 
     <section id="gHelp" class="card help">
@@ -107,6 +114,13 @@
       <div class="btns"><button id="gResume" class="primary" data-i18n="pause.resume">再開</button><button id="gQuit" data-i18n="pause.quit">やめる</button></div>
     </section>
 
+    <section id="gRevive" class="card small">
+      <div class="gt2" data-i18n="revive.title">舟に戻る?</div>
+      <p class="lead" data-i18n="revive.lead">広告を見ると、池から舟に戻って続けられます (1 回だけ)。</p>
+      <div class="btns"><button id="gReviveYes" class="primary" data-i18n="revive.yes">広告を見て舟に戻る</button><button id="gReviveNo" data-i18n="revive.no">終える</button></div>
+      <div class="reviveTime"><div id="gReviveBar"></div></div>
+    </section>
+
     <section id="gResult" class="card">
       <div class="gs" id="rTitle">結果</div>
       <div class="big"><b id="rScore">0</b> <span data-i18n="result.pts">点</span></div>
@@ -115,10 +129,10 @@
       <div class="today"><div class="lbl" data-i18n="result.scene">この日の景色</div><div id="rScene"></div></div>
       <div class="share">
         <button id="gShare" class="shareBtn"><span class="ic">⤴</span> <span data-i18n="result.share">シェア</span></button>
-        <a id="gShareX" class="sns x" target="_blank" rel="noopener" aria-label="X">𝕏</a>
-        <a id="gShareFb" class="sns fb" target="_blank" rel="noopener" aria-label="Facebook">f</a>
-        <a id="gShareLine" class="sns line" target="_blank" rel="noopener" aria-label="LINE">LINE</a>
-        <button id="gShareCopy" class="sns copy" data-i18n="result.copy">リンクをコピー</button>
+        <a id="gShareX" class="sns x" target="_blank" rel="noopener" aria-label="X">𝕏</a> <!-- @web-only -->
+        <a id="gShareFb" class="sns fb" target="_blank" rel="noopener" aria-label="Facebook">f</a> <!-- @web-only -->
+        <a id="gShareLine" class="sns line" target="_blank" rel="noopener" aria-label="LINE">LINE</a> <!-- @web-only -->
+        <button id="gShareCopy" class="sns copy" data-i18n="result.copy">リンクをコピー</button> <!-- @web-only -->
       </div>
       <div class="btns"><button id="gAgain" class="primary" data-i18n="result.again">もう一度 (景色が変わる)</button><button id="gToTitle" data-i18n="result.toTitle">タイトルへ</button></div>
     </section>

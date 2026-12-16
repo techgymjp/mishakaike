@@ -128,4 +128,13 @@ export default {
   'poem.autumn': 'Foglie d’autunno ardenti specchiate sullo stagno',
   'poem.lateAutumn': 'Larici spogli e betulle bianche stanno in silenzio',
   'poem.winter': 'Nel bosco vestito di neve, il respiro si fa bianco',
+  'title.privacy': "Informativa sulla privacy",
+  'title.adSettings': "Impostazioni annunci",
+  'revive.title': "Tornare sulla barca?",
+  'revive.lead': "Guarda un annuncio per risalire sulla barca e continuare (una volta per partita).",
+  'revive.yes': "Guarda l’annuncio e torna",
+  'revive.no': "Termina",
+  'msg.revived': "Di nuovo sulla barca — avanti!",
+  'result.revives': "Ripreso {n}×",
+  'share.revives': "(ripreso {n}×)",
 };

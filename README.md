@@ -113,6 +113,20 @@ python3 tools/fetch_osm.py
 
 水位・水深・堤体の高さは `build_terrain.py` 冒頭の定数で調整できます。
 
+## Android アプリ
+
+Capacitor で Android アプリにしています（パッケージ名 `jp.techgym.mishakaike`）。GitHub Actions（`.github/workflows/android.yml`）が push のたびにビルドし、既定ブランチのビルドは動作確認用 APK（デバッグ署名・テスト広告）を Release `android-latest` に載せます。
+
+- リリース画面: https://github.com/techgymjp/mishakaike/releases/tag/android-latest
+- APK 直接: https://github.com/techgymjp/mishakaike/releases/latest/download/mishaka.apk
+
+![APK のリリース画面の QR コード](docs/apk-qr.png)
+
+- ビルド: `npm ci` → `npm run build:app`（`www/` を作る。`--app` で検証用の `window.__game` などを取り除く）→ `npx cap sync android`
+- 広告（AdMob, `src/game/ads.js`）: バナーはタイトル・遊び方・一時停止・結果画面だけ。全画面広告はプレイ開始・タイトルへ戻る・再開・もう一度のたび。リワード広告は「白馬の光で池に落ちたとき、広告を見て舟に戻る」（1 ゲーム 1 回。結果画面とシェア文に「復活 N 回」）
+- 戻るボタン: プレイ中は一時停止、タイトルと結果画面ではアプリを終了。別アプリに切り替えると自動で一時停止
+- 署名付き AAB（Google Play 用）は、リポジトリの Secrets にアップロード鍵を登録すると作られる（`ADMOB_MODE=production`）
+
 ## 注意
 
 湖岸線・道路・水路の平面位置は OSM に基づきます。**水面標高・水深・堤体の高さは資料と地形からの推定**です（公開 DEM の解像度では池そのものは写っていません）。
@@ -122,3 +136,7 @@ python3 tools/fetch_osm.py
 - 標高: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（Mapzen / 各国 DEM。日本域は国土地理院等のデータを含む）
 - 湖岸線・道路・水路: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors（ODbL）、[Overture Maps](https://overturemaps.org/) 経由
 - 描画: [three.js](https://threejs.org/)（MIT License）
+
+## ライセンス
+
+Copyright (c) 2026 TECH GYM K.K. All rights reserved. 詳しくは [LICENSE](LICENSE)（第三者のソフトウェア・データはそれぞれのライセンスに従います）。

@@ -128,4 +128,13 @@ export default {
   'poem.autumn': 'Płomienne jesienne liście odbite w stawie',
   'poem.lateAutumn': 'Nagie modrzewie i białe brzozy stoją w ciszy',
   'poem.winter': 'W ośnieżonym lesie oddech bieleje',
+  'title.privacy': "Polityka prywatności",
+  'title.adSettings': "Ustawienia reklam",
+  'revive.title': "Wrócić do łodzi?",
+  'revive.lead': "Obejrzyj reklamę, aby wspiąć się z powrotem do łodzi i grać dalej (raz na grę).",
+  'revive.yes': "Obejrzyj reklamę i wróć",
+  'revive.no': "Zakończ",
+  'msg.revived': "Z powrotem w łodzi — dalej!",
+  'result.revives': "Powroty: {n}",
+  'share.revives': "(powroty: {n})",
 };

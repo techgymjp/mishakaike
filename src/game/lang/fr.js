@@ -129,4 +129,13 @@ export default {
   'poem.autumn': 'Les feuilles d’automne flamboient dans le miroir de l’eau',
   'poem.lateAutumn': 'Mélèzes dénudés et bouleaux blancs se dressent en silence',
   'poem.winter': 'Dans la forêt enneigée, votre souffle devient blanc',
+  'title.privacy': "Politique de confidentialité",
+  'title.adSettings': "Paramètres des annonces",
+  'revive.title': "Remonter dans la barque ?",
+  'revive.lead': "Regardez une annonce pour remonter dans la barque et continuer (une fois par partie).",
+  'revive.yes': "Voir l’annonce et remonter",
+  'revive.no': "Terminer",
+  'msg.revived': "De retour dans la barque — continuez !",
+  'result.revives': "Relevé {n}×",
+  'share.revives': "(relevé {n}×)",
 };

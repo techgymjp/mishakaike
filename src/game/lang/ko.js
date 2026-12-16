@@ -129,4 +129,13 @@ export default {
   'poem.autumn': '불타는 듯한 단풍이 물거울에 비친다',
   'poem.lateAutumn': '잎을 떨군 낙엽송과 자작나무가 고요히 서 있다',
   'poem.winter': '눈 덮인 숲에서 숨결이 하얗게 피어난다',
+  'title.privacy': "개인정보 처리방침",
+  'title.adSettings': "광고 설정",
+  'revive.title': "배로 돌아갈까요?",
+  'revive.lead': "광고를 보면 연못에서 배로 돌아와 계속할 수 있습니다 (1회만).",
+  'revive.yes': "광고 보고 배로 돌아가기",
+  'revive.no': "끝내기",
+  'msg.revived': "배로 돌아왔다 — 계속하자",
+  'result.revives': "부활 {n}회",
+  'share.revives': "(부활 {n}회)",
 };

@@ -129,4 +129,13 @@ export default {
   'poem.autumn': 'Hojas de otoño en llamas reflejadas en el estanque',
   'poem.lateAutumn': 'Alerces desnudos y abedules blancos se alzan en silencio',
   'poem.winter': 'En el bosque nevado, tu aliento se vuelve blanco',
+  'title.privacy': "Política de privacidad",
+  'title.adSettings': "Ajustes de anuncios",
+  'revive.title': "¿Volver a la barca?",
+  'revive.lead': "Mira un anuncio para subir de nuevo a la barca y seguir (una vez por partida).",
+  'revive.yes': "Ver anuncio y volver",
+  'revive.no': "Terminar",
+  'msg.revived': "De vuelta en la barca: ¡sigue!",
+  'result.revives': "Revivido {n}×",
+  'share.revives': "(revivido {n}×)",
 };

@@ -128,4 +128,13 @@ export default {
   'poem.autumn': 'Folhas de outono em chamas refletidas na lagoa',
   'poem.lateAutumn': 'Lariços nus e bétulas brancas em silêncio',
   'poem.winter': 'Na floresta vestida de neve, a respiração fica branca',
+  'title.privacy': "Política de privacidade",
+  'title.adSettings': "Configurações de anúncios",
+  'revive.title': "Voltar ao barco?",
+  'revive.lead': "Assista a um anúncio para subir de volta ao barco e continuar (uma vez por partida).",
+  'revive.yes': "Ver anúncio e voltar",
+  'revive.no': "Encerrar",
+  'msg.revived': "De volta ao barco — continue!",
+  'result.revives': "Retornou {n}×",
+  'share.revives': "(retornou {n}×)",
 };

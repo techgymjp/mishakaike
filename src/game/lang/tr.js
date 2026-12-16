@@ -128,4 +128,13 @@ export default {
   'poem.autumn': 'Alev alev güz yaprakları gölde yansıyor',
   'poem.lateAutumn': 'Çıplak karaçamlar ve ak huşlar sessizce duruyor',
   'poem.winter': 'Karla örtülü ormanda nefesin beyaza dönüyor',
+  'title.privacy': "Gizlilik Politikası",
+  'title.adSettings': "Reklam ayarları",
+  'revive.title': "Tekneye dönülsün mü?",
+  'revive.lead': "Bir reklam izleyerek tekneye geri çık ve devam et (oyun başına bir kez).",
+  'revive.yes': "Reklam izle ve dön",
+  'revive.no': "Bitir",
+  'msg.revived': "Yeniden teknede — devam!",
+  'result.revives': "{n} kez dönüldü",
+  'share.revives': "({n} kez dönüldü)",
 };

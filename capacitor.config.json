@@ -1,0 +1,8 @@
+{
+  "appId": "jp.techgym.mishakaike",
+  "appName": "Mishaka",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0b1512"
+  }
+}

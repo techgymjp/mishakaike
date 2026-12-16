@@ -5,11 +5,13 @@ import * as THREE from 'three';
 import { Quadruped, ANIMAL_KINDS } from './animals.js';
 import { createBoat, createViewBow, makeArrow } from './boat.js';
 import { createArcher } from './archer.js';
-import { sfx, initAudio, toggleMute } from './audio.js';
+import { sfx, initAudio, toggleMute, getAudio } from './audio.js';
 import { randomScenery, describe } from './scenery.js';
 import { music } from './music.js';
 import { t, onLang, setLang, lang, LANGS } from './i18n.js';
 import { clamp, smoothstep, polylineDist } from '../util.js';
+import { Ads } from './ads.js';
+import { native, plugin } from './native.js';
 
 const V3 = THREE.Vector3;
 const DEG = Math.PI / 180;
@@ -24,7 +26,8 @@ const EYE = 0.95; // 水面からの目の高さ (舟の中で膝をつく)
 const SENS = 0.0022;
 const NAMES = new Proxy({}, { get: (o, k) => t(`name.${String(k)}`) });
 const rand = (a, b) => a + Math.random() * (b - a);
-const IS_TOUCH = matchMedia('(pointer: coarse)').matches || /[?&]touch\b/.test(location.search);
+const IS_TOUCH = native || matchMedia('(pointer: coarse)').matches || /[?&]touch\b/.test(location.search);
+const MAX_REVIVES = 1; // 広告を見て舟に戻れる回数 (1 ゲーム)
 
 export function createGame({ scene, camera, renderer, T, env }) {
   const $ = (id) => document.getElementById(id);
@@ -33,7 +36,8 @@ export function createGame({ scene, camera, renderer, T, env }) {
     start: $('gStart'), best: $('gBest'),
     hud: $('gHud'), score: $('gScore'), time: $('gTime'), arrows: $('gArrows'), elev: $('gElev'), az: $('gAz'),
     dist: $('gDist'), wind: $('gWind'), windArrow: $('gWindArrow'), msg: $('gMsg'), reload: $('gReload'),
-    pause: $('gPause'), resume: $('gResume'), quit: $('gQuit'),
+    pause: $('gPause'), resume: $('gResume'), quit: $('gQuit'), revive: $('gRevive'), reviveYes: $('gReviveYes'), reviveNo: $('gReviveNo'), reviveBar: $('gReviveBar'),
+    privacy: $('gAdPrivacy'), version: $('gVersion'),
     result: $('gResult'), rScore: $('rScore'), rDetail: $('rDetail'), rBest: $('rBest'), rScene: $('rScene'),
     again: $('gAgain'), toTitle: $('gToTitle'), canvas: $('gCanvas'), pops: $('gPops'),
     flashFx: $('gFlash'), bgm: $('gBgm'), banner: $('gBanner'), joy: $('joy'), knob: $('knob'), aimJoy: $('aimJoy'), aimKnob: $('aimKnob'), fireBtn: $('fireBtn'), zoomBtn: $('zoomBtn'), viewBtn: $('viewBtn'), backToGame: $('backToGame'),
@@ -695,20 +699,21 @@ export function createGame({ scene, camera, renderer, T, env }) {
   /** 天狗が舟べりを支点に左へ倒れ、池へ落ちる */
   const _koM = new THREE.Matrix4(), _koR = new THREE.Matrix4(), _koT = new THREE.Matrix4();
   function updateKO(dt) {
+    if (ko.offer) return; // 「舟に戻る?」を待っている
     ko.t += dt;
-    const t = ko.t;
+    const kt = ko.t;
     const f = _ab.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
     const left = _ac.set(-Math.cos(player.yaw), 0, Math.sin(player.yaw));
     const P = _a.copy(eyeW).addScaledVector(left, 0.42); P.y = 0.38; // 舟べり
-    const ang = 1.95 * Math.pow(smoothstep(0.15, 1.0, t), 1.4);
-    const dy = -Math.min(2.6, Math.pow(Math.max(0, t - 0.8), 2) * 5);
+    const ang = 1.95 * Math.pow(smoothstep(0.15, 1.0, kt), 1.4);
+    const dy = -Math.min(2.6, Math.pow(Math.max(0, kt - 0.8), 2) * 5);
     _koM.makeTranslation(P.x, P.y + dy, P.z)
       .multiply(_koR.makeRotationAxis(f, ang))
       .multiply(_koT.makeTranslation(-P.x, -P.y, -P.z));
     archer.root.matrixAutoUpdate = false;
     archer.root.matrix.copy(_koM);
     archer.root.matrixWorldNeedsUpdate = true;
-    if (!ko.splashed && t > 0.95) {
+    if (!ko.splashed && kt > 0.95) {
       ko.splashed = true;
       const W = _b.copy(eyeW).addScaledVector(left, 1.3); W.y = 0.05;
       for (let k = 0; k < 320; k++) {
@@ -721,7 +726,39 @@ export function createGame({ scene, camera, renderer, T, env }) {
       flash(t('msg.fell'), 'warn');
       shake = 0.6;
     }
-    if (t > 3.4) endRound();
+    if (kt > 3.4) { if (canRevive()) offerRevive(); else endRound(); }
+  }
+
+  // ---- 広告を見て舟に戻る (アプリのみ・1 ゲーム 1 回)。落ちる様子を見届けてから案内し、数秒で自動的に閉じる
+  let revives = 0, reviveTimer = 0;
+  const canRevive = () => Ads.rewardAvailable && revives < MAX_REVIVES && timeLeft > 5;
+  function offerRevive() {
+    ko.offer = true;
+    ui.revive.classList.add('on');
+    ui.reviveBar.style.transition = 'none';
+    ui.reviveBar.style.width = '100%';
+    void ui.reviveBar.offsetWidth;
+    ui.reviveBar.style.transition = 'width 6s linear';
+    ui.reviveBar.style.width = '0%';
+    clearTimeout(reviveTimer);
+    reviveTimer = setTimeout(() => declineRevive(), 6000);
+  }
+  function closeRevive() { clearTimeout(reviveTimer); ui.revive.classList.remove('on'); }
+  function declineRevive() { if (!ko || !ko.offer) return; closeRevive(); endRound(); }
+  async function acceptRevive() {
+    if (!ko || !ko.offer) return;
+    closeRevive();
+    const r = await Ads.showRewarded();
+    if (r !== 'rewarded' || !ko) { if (ko) endRound(); return; }
+    revives++;
+    ko = null;
+    archer.root.matrixAutoUpdate = true; archer.root.matrix.identity();
+    for (const b of bolts) scene.remove(b.g);
+    bolts.length = 0;
+    for (const a of animals) if (a.kind === 'horse') { a.charge = -1; a.beamCd = Math.max(a.beamCd, 6); if (a.fx) a.fx.tele.visible = false; }
+    player.vel.set(0, 0, 0);
+    setMode('play');
+    flash(t('msg.revived'));
   }
 
   function spawn(kind, spotOverride, typeOverride) {
@@ -1207,7 +1244,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
   function resetRound() {
     clearRound();
     elapsed = 0; timeLeft = ROUND_T; arrowsLeft = ARROWS; score = 0; shots = 0; hits = 0; reload = 0.4; longest = 0; drawing = null; ko = null; archer.root.matrixAutoUpdate = true; archer.root.matrix.identity();
-    tally.stag = tally.doe = tally.horse = 0;
+    tally.stag = tally.doe = tally.horse = 0; revives = 0; closeRevive();
     spawnT = 2.5;
     horseAt = Math.random() < 0.85 ? rand(30, ROUND_T - 70) : -1;
     horseDone = false;
@@ -1226,6 +1263,9 @@ export function createGame({ scene, camera, renderer, T, env }) {
     ui.pause.classList.toggle('on', which === 'pause');
     ui.result.classList.toggle('on', which === 'result');
     ui.hud.classList.toggle('on', which === 'hud');
+    ui.current = which;
+    // バナー広告はタイトル・遊び方・一時停止・結果の画面だけ (アプリのみ)
+    Ads.setBanner(which === 'title' || which === 'help' || which === 'pause' || which === 'result');
   }
 
   function setMode(m) {
@@ -1259,7 +1299,8 @@ export function createGame({ scene, camera, renderer, T, env }) {
     const acc = shots ? Math.round((hits / shots) * 100) : 0;
     const isBest = score > best;
     if (isBest) { best = score; try { localStorage.setItem('mishaka_best', String(best)); } catch (e) { /* noop */ } }
-    lastResult = { score, fell, acc, hits, shots, longest: Math.round(longest), isBest, stag: tally.stag, doe: tally.doe, horse: tally.horse };
+    closeRevive();
+    lastResult = { score, fell, revives, acc, hits, shots, longest: Math.round(longest), isBest, stag: tally.stag, doe: tally.doe, horse: tally.horse };
     renderResult();
     if (isBest) sfx.chime();
   }
@@ -1270,7 +1311,8 @@ export function createGame({ scene, camera, renderer, T, env }) {
     ui.rScore.textContent = R.score.toLocaleString();
     ui.rDetail.innerHTML =
       t('result.tally', { stag: R.stag, doe: R.doe, horse: R.horse }) + '<br>' +
-      t('result.stats', { acc: R.acc, hits: R.hits, shots: R.shots, m: R.longest });
+      t('result.stats', { acc: R.acc, hits: R.hits, shots: R.shots, m: R.longest }) +
+      (R.revives ? '<br>' + t('result.revives', { n: R.revives }) : '');
     ui.rBest.textContent = R.isBest ? t('result.newBest') : t('result.best', { n: best.toLocaleString() });
     ui.rScene.textContent = describe(scenery).line;
     setupShare();
@@ -1281,11 +1323,13 @@ export function createGame({ scene, camera, renderer, T, env }) {
   const SHARE_URL = 'https://techgymjp.github.io/mishakaike/';
   const shareText = () => {
     const R = lastResult || { score: 0, stag: 0, doe: 0, horse: 0 };
-    return t(R.fell ? 'share.textOver' : 'share.text', { score: R.score.toLocaleString(), stag: R.stag, doe: R.doe, horse: R.horse }) + ' #御射鹿池 #Mishaka';
+    return t(R.fell ? 'share.textOver' : 'share.text', { score: R.score.toLocaleString(), stag: R.stag, doe: R.doe, horse: R.horse }) +
+      (R.revives ? ' ' + t('share.revives', { n: R.revives }) : '') + ' #御射鹿池 #Mishaka';
   };
   function setupShare() {
     const text = shareText(), url = SHARE_URL;
     const e = encodeURIComponent;
+    if (!$('gShareX')) return; // アプリでは OS の共有メニューだけ
     $('gShareX').href = `https://twitter.com/intent/tweet?text=${e(text)}&url=${e(url)}`;
     $('gShareFb').href = `https://www.facebook.com/sharer/sharer.php?u=${e(url)}&quote=${e(text)}`;
     $('gShareLine').href = `https://social-plugins.line.me/lineit/share?url=${e(url)}&text=${e(text)}`;
@@ -1299,16 +1343,20 @@ export function createGame({ scene, camera, renderer, T, env }) {
       ta.remove();
     }
     const b = $('gShareCopy');
+    if (!b) return;
     b.textContent = t('result.copied');
     setTimeout(() => { b.textContent = t('result.copy'); }, 1600);
   }
   $('gShare').addEventListener('click', async () => {
     const data = { title: t('meta.title'), text: shareText(), url: SHARE_URL };
+    // アプリでは Android の共有メニュー
+    const nativeShare = plugin('Share');
+    if (nativeShare) { try { await nativeShare.share({ ...data, dialogTitle: t('result.share') }); } catch (err) { /* キャンセル */ } return; }
     // スマホなどは OS の共有シートへ。使えなければリンクをコピー
     if (navigator.share) { try { await navigator.share(data); return; } catch (err) { if (err && err.name === 'AbortError') return; } }
     copyLink();
   });
-  $('gShareCopy').addEventListener('click', copyLink);
+  if ($('gShareCopy')) $('gShareCopy').addEventListener('click', copyLink);
 
   // ------------------------------------------------------------ 言語
   const langSel = $('gLang');
@@ -1467,14 +1515,57 @@ export function createGame({ scene, camera, renderer, T, env }) {
   updateBgmBtn();
   ui.bgm.onclick = () => { audioOn(); music.toggle(); updateBgmBtn(); };
   ui.root.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') { audioOn(); sfx.click(); } });
-  ui.start.onclick = () => startRound(false);
+  // 全画面広告 (アプリのみ): プレイ開始・タイトルへ戻る・再開・もう一度 のたびに出してから進む
+  let adBusy = false;
+  const afterAd = (fn) => async () => {
+    if (!Ads.available) return fn(); // Web 版はそのまま (ポインタロックをクリック直後に取るため)
+    if (adBusy) return;
+    adBusy = true;
+    Ads.setBanner(false);
+    try { await Ads.showInterstitial(); } finally { adBusy = false; }
+    fn();
+  };
+  const toTitle = () => { clearRound(); setMode('title'); };
+  ui.start.onclick = afterAd(() => startRound(false));
   ui.helpBtn.onclick = () => show('help');
-  ui.helpBack.onclick = () => show('title');
+  ui.helpBack.onclick = afterAd(() => show('title'));
   ui.backToGame.onclick = () => setMode('title');
-  ui.resume.onclick = () => { setMode('play'); requestLock(); };
-  ui.quit.onclick = () => { clearRound(); setMode('title'); };
-  ui.again.onclick = () => startRound(true);
-  ui.toTitle.onclick = async () => { clearRound(); setMode('title'); };
+  ui.resume.onclick = afterAd(() => { setMode('play'); requestLock(); });
+  ui.quit.onclick = afterAd(toTitle);
+  ui.again.onclick = afterAd(() => startRound(true));
+  ui.toTitle.onclick = afterAd(toTitle);
+  ui.reviveYes.onclick = acceptRevive;
+  ui.reviveNo.onclick = declineRevive;
+
+  // ---- アプリ (Android) の対応
+  Ads.setAudio({
+    suspend() { const au = getAudio(); if (au) au.ctx.suspend(); },
+    resume() { const au = getAudio(); if (au && !document.hidden) au.ctx.resume(); },
+  });
+  // 別のアプリに切り替えたら一時停止し、音も止める
+  document.addEventListener('visibilitychange', () => {
+    const au = getAudio();
+    if (document.hidden) {
+      if (mode === 'play' && !ko) setMode('paused');
+      if (au) au.ctx.suspend();
+    } else if (au && !Ads.showing) au.ctx.resume();
+  });
+  // 戻るボタン: プレイ中は一時停止、遊び方はタイトルへ、一時停止は再開、タイトルと結果ではアプリを終了
+  const App = plugin('App');
+  if (App) {
+    App.addListener('backButton', () => {
+      if (Ads.showing || adBusy) return;
+      if (mode === 'play') { if (ko && ko.offer) declineRevive(); else if (!ko) setMode('paused'); }
+      else if (mode === 'paused') ui.resume.onclick();
+      else if (mode === 'title' && ui.current === 'help') ui.helpBack.onclick();
+      else App.exitApp();
+    });
+  }
+  if (native) document.body.classList.add('native');
+  // タイトル画面: バージョンと、同意が必要な地域では「広告の設定」
+  if (ui.version) ui.version.textContent = window.APP_VERSION && window.APP_VERSION !== 'dev' ? window.APP_VERSION : '';
+  Ads.initDone.then(() => { if (Ads.privacyOptionsRequired && ui.privacy) ui.privacy.hidden = false; });
+  if (ui.privacy) ui.privacy.onclick = () => Ads.showPrivacyOptions();
 
   // ------------------------------------------------------------ 更新
   let drawAmt = 1, archerArrow = true, darkness = 0;
@@ -1620,7 +1711,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
 
     let sp = 0;
     if (mode === 'play') {
-      elapsed += dt;
+      if (!ko) elapsed += dt; // 落ちている間は時間を止める
       timeLeft = Math.max(0, ROUND_T - elapsed);
       reload = Math.max(0, reload - dt);
       sp = updateBoat(dt);
@@ -1838,7 +1929,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     setMode('title');
   }
 
-  // 検証用
+  // 検証用 (アプリには入れない) @web-only-start
   window.__game = {
     start: (sc) => { if (sc) scenery = Object.assign(randomScenery(), sc); resetRound(); setMode('play'); },
     scenery: async (sc) => applyScenery(Object.assign(randomScenery(), sc)),
@@ -1870,7 +1961,11 @@ export function createGame({ scene, camera, renderer, T, env }) {
     get score() { return score; },
     setMode,
     endRound,
+    offerRevive: () => { ko = ko || { t: 3.5, splashed: true }; offerRevive(); },
+    acceptRevive,
+    get revives() { return revives; },
   };
+  // @web-only-end
 
   return { boot, update, renderOverlay, get mode() { return mode; }, setMode };
 }

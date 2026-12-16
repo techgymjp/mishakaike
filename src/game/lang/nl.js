@@ -128,4 +128,13 @@ export default {
   'poem.autumn': 'Vlammend herfstloof weerspiegeld in de vijver',
   'poem.lateAutumn': 'Kale lariksen en witte berken staan in stilte',
   'poem.winter': 'In het besneeuwde bos wordt je adem wit',
+  'title.privacy': "Privacybeleid",
+  'title.adSettings': "Advertentie-instellingen",
+  'revive.title': "Terug in de boot?",
+  'revive.lead': "Bekijk een advertentie om terug in de boot te klimmen en door te gaan (één keer per spel).",
+  'revive.yes': "Advertentie kijken & terug",
+  'revive.no': "Stoppen",
+  'msg.revived': "Weer in de boot — ga door!",
+  'result.revives': "{n}× teruggekeerd",
+  'share.revives': "({n}× teruggekeerd)",
 };

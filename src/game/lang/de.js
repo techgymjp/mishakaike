@@ -129,4 +129,13 @@ export default {
   'poem.autumn': 'Flammendes Herbstlaub spiegelt sich im Teich',
   'poem.lateAutumn': 'Kahle Lärchen und weiße Birken stehen in Stille',
   'poem.winter': 'Im verschneiten Wald wird dein Atem weiß',
+  'title.privacy': "Datenschutz",
+  'title.adSettings': "Werbeeinstellungen",
+  'revive.title': "Zurück ins Boot?",
+  'revive.lead': "Sieh dir eine Werbung an, um zurück ins Boot zu klettern und weiterzuspielen (einmal pro Spiel).",
+  'revive.yes': "Werbung ansehen & zurück",
+  'revive.no': "Beenden",
+  'msg.revived': "Wieder im Boot — weiter geht’s!",
+  'result.revives': "{n}× zurückgekehrt",
+  'share.revives': "({n}× zurückgekehrt)",
 };
