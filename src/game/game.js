@@ -13,7 +13,7 @@ import { clamp, smoothstep, polylineDist } from '../util.js';
 const V3 = THREE.Vector3;
 const DEG = Math.PI / 180;
 const ROUND_T = 180; // 秒
-const ARROWS = 24;
+const ARROWS = Infinity; // 矢は尽きない
 const ARROW_V = 62; // 初速 m/s
 const G = 9.8;
 const RELOAD_T = 0.8; // 次の矢を番えるまで
@@ -88,6 +88,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     return [gx / l, gy / l]; // 池の内側へ向かう向き
   };
   const toWorld = (x, yN, h, out = new V3()) => out.set(x, h, -yN);
+  const lerp = (a, b, t) => a + (b - a) * t;
 
   // ------------------------------------------------------------ 出現地点
   // 岸: 池の外側 3–7 m の開けた所 / 道: 県道沿い
@@ -285,6 +286,103 @@ export function createGame({ scene, camera, renderer, T, env }) {
       this.tilt = (this.tilt || 0) + (want - (this.tilt || 0)) * 0.15;
       this.q.root.rotation.x = this.tilt;
     }
+    /** 射られたとき: 池へ転がり落ちる道を決める */
+    startFall() {
+      const F = this.F = { s: 0, v: 0, roll: 0, y: 0, vy: 0, air: false, splashed: false, sinkT: 0, dir: [0, 0], to: null };
+      // 体の中心の高さ (足元から)
+      this.q.root.updateMatrixWorld(true);
+      F.hc = Math.max(0.3, this.spheres[0].c.y - this.q.root.position.y);
+      F.r = F.hc * 0.55; // 横倒しの体の厚み
+      // 池の内側へ向かって進み、水に入る点を探す (30m 以内)
+      let x = this.x, y = this.y;
+      for (let i = 0; i < 30; i++) {
+        if (sdf(x, y) > 1.5 && ground(x, y) < -0.3) { F.to = [x, y]; break; }
+        const [gx, gy] = sdfGrad(x, y);
+        x += gx; y += gy;
+      }
+      const [gx, gy] = F.to ? [F.to[0] - this.x, F.to[1] - this.y] : sdfGrad(this.x, this.y);
+      const l = Math.hypot(gx, gy) || 1;
+      F.dir = [gx / l, gy / l];
+      // 体を斜面に横向きに倒し、その軸で転がる
+      F.heading = Math.atan2(F.dir[0], -F.dir[1]) + Math.PI / 2;
+      F.cx = this.x; F.cy = this.y;
+      F.y = ground(this.x, this.y) + F.hc;
+    }
+    updateFall(dt) {
+      const F = this.F;
+      if (!F) return;
+      const t = this.t;
+      if (!F.to) {
+        // 水から遠い: その場に崩れ落ちて静かに消える
+        F.roll = smoothstep(0.3, 1.1, t) * 1.45;
+        F.y = ground(this.x, this.y) + F.r * smoothstep(0.3, 1.1, t) + F.hc * (1 - smoothstep(0.3, 1.1, t));
+        this.alpha = 1 - smoothstep(2.0, 3.2, t);
+        if (t > 3.3) this.state = 'gone';
+        return;
+      }
+      if (t < 0.3) return; // よろめき
+      if (!F.splashed) {
+        const g = ground(F.cx, F.cy);
+        if (!F.air) {
+          // 斜面を加速しながら転がり落ちる
+          F.v = Math.min(9, F.v + dt * 8);
+          F.cx += F.dir[0] * F.v * dt; F.cy += F.dir[1] * F.v * dt;
+          F.roll += (F.v * dt) / F.r;
+          const fall = smoothstep(0.3, 0.75, t); // 立った姿勢から横倒しへ
+          const gy = ground(F.cx, F.cy);
+          F.y = Math.max(gy, -0.2) + lerp(F.hc, F.r, fall);
+          // 岸を越えて水の上に出たら宙を落ちる
+          if (gy < -0.2 || sdf(F.cx, F.cy) > 0.5) { F.air = true; F.vy = 1.2; }
+        } else {
+          F.cx += F.dir[0] * F.v * dt; F.cy += F.dir[1] * F.v * dt;
+          F.roll += (F.v * dt) / F.r * 0.7;
+          F.vy -= G * dt; F.y += F.vy * dt;
+          if (F.y - F.r * 0.3 <= 0) this.splash();
+        }
+        if (t > 6) this.splash(); // 念のため
+        void g;
+      } else {
+        // 沈みながら流れが止まり、波紋だけが残る
+        F.sinkT += dt;
+        F.v *= Math.exp(-dt * 2.5);
+        F.cx += F.dir[0] * F.v * dt; F.cy += F.dir[1] * F.v * dt;
+        F.roll += (F.v * dt) / F.r * 0.3;
+        F.y = -F.hc * 1.2 * smoothstep(0, 2.8, F.sinkT) + Math.sin(F.sinkT * 5) * 0.06 * (1 - smoothstep(0, 1.5, F.sinkT));
+        this.alpha = 1 - smoothstep(1.4, 3.0, F.sinkT);
+        if (F.sinkT > 1.2 && F.sinkT - dt <= 1.2) addRipple(F.cx, -F.cy, 1.4);
+        if (F.sinkT > 3.1) this.state = 'gone';
+      }
+    }
+    splash() {
+      const F = this.F;
+      if (F.splashed) return;
+      F.splashed = true;
+      const P = new V3(F.cx, 0.05, -F.cy);
+      const big = this.kind === 'horse' ? 1.4 : 1;
+      // 水柱と飛沫
+      for (let k = 0; k < 260 * big; k++) {
+        const a = Math.random() * Math.PI * 2, r = Math.random();
+        emit(_ac.copy(P).add(_a.set(Math.cos(a) * r * F.hc, 0, Math.sin(a) * r * F.hc)),
+          _ab.set(Math.cos(a) * rand(0.5, 3) + F.dir[0] * F.v * 0.3, rand(2.5, 8.5) * big, Math.sin(a) * rand(0.5, 3) - F.dir[1] * F.v * 0.3),
+          rand(0.6, 1.4), rand(0.12, 0.38), k % 5 ? PCOLS[0] : PCOLS[1]);
+      }
+      addRipple(P.x, P.z, 3.2 * big);
+      setTimeout(() => addRipple(P.x, P.z, 2.2 * big), 450);
+      sfx.plunge(P.distanceTo(camera.position), big);
+    }
+    placeFall() {
+      const F = this.F;
+      if (!F) { this.place(); return; }
+      const R = this.q.root;
+      // 体の中心を道に沿わせ、横倒しにして転がす (根元は足元にあるので中心から逆算)
+      const hd = this.t < 0.3 ? this.heading : F.heading;
+      this.heading = hd;
+      R.rotation.set(0, hd, -F.roll, 'YXZ');
+      R.updateMatrix();
+      const off = new V3(0, F.hc, 0).applyQuaternion(R.quaternion);
+      R.position.set(F.cx - off.x, F.y - off.y, -F.cy - off.z);
+      this.x = F.cx; this.y = F.cy;
+    }
     /** 逃げる先: 道の上なら道を舟から遠い方へ、それ以外は山の上へ */
     escape() {
       const ax = this.x - player.pos.x, ay = this.y + player.pos.z, l = Math.hypot(ax, ay) || 1;
@@ -404,19 +502,9 @@ export function createGame({ scene, camera, renderer, T, env }) {
           break;
         }
         case 'hit': {
-          if (this.kind === 'horse') {
-            // 白馬は光に包まれて立ち上がり、宙へ昇りながら光の粒になって消える
-            gait = this.t < 0.9 ? 0 : 2; sp = this.t < 0.9 ? 0 : 1.2;
-            headDown = 0;
-            this.alpha = 1 - smoothstep(1.8, 3.6, this.t);
-            if (this.t > 3.7) this.state = 'gone';
-            break;
-          }
-          // 跳ねて森へ去り、すっと消える (流血表現なし)
-          gait = 2; sp = runV * 0.6 * Math.max(0, 1 - this.t * 0.4);
-          this.moveToward(this.target[0], this.target[1], sp, dt);
-          this.alpha = 1 - smoothstep(0.6, 2.2, this.t);
-          if (this.t > 2.3) this.state = 'gone';
+          // 射られてよろめき、横倒しに岸を転がり落ちて池へ「ジャボン」(流血表現なし)
+          gait = 0; sp = 0; headDown = 0;
+          this.updateFall(dt);
           break;
         }
       }
@@ -427,16 +515,15 @@ export function createGame({ scene, camera, renderer, T, env }) {
       }
       this.speed = sp;
       this.q.animate(dt, sp, gait, headDown, look);
-      if (this.state === 'hit' && this.kind !== 'horse') this.q.body.rotation.x = -0.25 * Math.sin(Math.min(this.t * 4, Math.PI));
-      this.place();
-      if (this.state === 'hit' && this.kind === 'horse') {
-        // 後脚で立ち上がり (棹立ち)、ゆっくり昇っていく
-        const rear = smoothstep(0, 0.6, this.t) * (1 - smoothstep(2.4, 3.4, this.t) * 0.4);
-        this.q.body.rotation.x = -0.75 * rear;
-        this.q.root.position.y += Math.pow(Math.max(0, this.t - 0.8), 1.6) * 1.6;
-        this.q.glow(1);
-        if (this.t > 0.5) emitFrom(this, dt * 220);
-      }
+      if (this.state === 'hit') {
+        this.q.body.rotation.x = -0.3 * Math.sin(Math.min(this.t * 5, Math.PI)); // 射られた瞬間に跳ねる
+        this.placeFall();
+        if (this.kind === 'horse') {
+          // 白馬は光をまといながら落ち、水の中で光の粒になって消える
+          this.q.glow(1);
+          if (this.F.splashed) emitFrom(this, dt * 180);
+        }
+      } else this.place();
       // 暗いほど鹿を照らす (日中 0.3 → 夜 1.0)
       this.q.setLit(0.3 + 0.7 * darkness);
       this.q.setOpacity(Math.max(0.01, Math.round(this.alpha * 20) / 20));
@@ -590,18 +677,50 @@ export function createGame({ scene, camera, renderer, T, env }) {
     mesh.scale.set(r, len, r);
   }
   let shake = 0;
+  // 白馬の光に打たれたら、天狗は舟から池へ転げ落ちてゲームオーバー
+  let ko = null;
   function beamHit() {
-    const lost = Math.min(2, arrowsLeft);
-    arrowsLeft -= lost;
+    if (ko) return;
+    ko = { t: 0, splashed: false };
+    drawing = null;
     shake = 1;
     sfx.beamHit();
     ui.flashFx.className = '';
     void ui.flashFx.offsetWidth;
     ui.flashFx.className = 'on';
-    flash(lost ? `白馬の光に打たれた — 矢を ${lost} 本失った` : '白馬の光に打たれた', 'warn');
-    // 舟が押し流される
-    const d = _ab.set(player.pos.x - camera.position.x, 0, 0);
-    player.vel.add(d.set(Math.random() - 0.5, 0, Math.random() - 0.5).normalize().multiplyScalar(2.5));
+    flash('白馬の光に打たれた！', 'warn');
+    player.vel.multiplyScalar(0.3);
+  }
+  /** 天狗が舟べりを支点に左へ倒れ、池へ落ちる */
+  const _koM = new THREE.Matrix4(), _koR = new THREE.Matrix4(), _koT = new THREE.Matrix4();
+  function updateKO(dt) {
+    ko.t += dt;
+    const t = ko.t;
+    const f = _ab.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+    const left = _ac.set(-Math.cos(player.yaw), 0, Math.sin(player.yaw));
+    const P = _a.copy(eyeW).addScaledVector(left, 0.42); P.y = 0.38; // 舟べり
+    const ang = 1.95 * Math.pow(smoothstep(0.15, 1.0, t), 1.4);
+    const dy = -Math.min(2.6, Math.pow(Math.max(0, t - 0.8), 2) * 5);
+    _koM.makeTranslation(P.x, P.y + dy, P.z)
+      .multiply(_koR.makeRotationAxis(f, ang))
+      .multiply(_koT.makeTranslation(-P.x, -P.y, -P.z));
+    archer.root.matrixAutoUpdate = false;
+    archer.root.matrix.copy(_koM);
+    archer.root.matrixWorldNeedsUpdate = true;
+    if (!ko.splashed && t > 0.95) {
+      ko.splashed = true;
+      const W = _b.copy(eyeW).addScaledVector(left, 1.3); W.y = 0.05;
+      for (let k = 0; k < 320; k++) {
+        const a = Math.random() * Math.PI * 2, r = Math.random() * 0.8;
+        emit(_ac.copy(W).add(_a.set(Math.cos(a) * r, 0, Math.sin(a) * r)), _ab.set(Math.cos(a) * rand(0.5, 2.5), rand(2.5, 7), Math.sin(a) * rand(0.5, 2.5)), rand(0.6, 1.4), rand(0.1, 0.3), k % 5 ? PCOLS[0] : PCOLS[1]);
+      }
+      addRipple(W.x, W.z, 2.5);
+      setTimeout(() => addRipple(W.x, W.z, 1.8), 450);
+      sfx.plunge(3, 1.2);
+      flash('天狗は池に落ちた', 'warn');
+      shake = 0.6;
+    }
+    if (t > 3.4) endRound();
   }
 
   function spawn(kind, spotOverride, typeOverride) {
@@ -643,16 +762,15 @@ export function createGame({ scene, camera, renderer, T, env }) {
   // SHOT: 押した瞬間に照準の○が指す点を狙いと決め、弓を引き絞ってから (DRAW_T 秒後) 放つ
   let drawing = null;
   function fire() {
-    if (mode !== 'play' || drawing) return;
+    if (mode !== 'play' || drawing || ko) return;
     if (reload > 0) { sfx.empty(); return; }
-    if (arrowsLeft <= 0) { flash('矢が尽きた'); return; }
     rangeFind();
     const target = eyeW.clone().addScaledVector(aimF, isFinite(ray.d) && ray.d > 0 ? Math.min(ray.d, 250) : 150);
     drawing = { t: 0, target };
     sfx.draw();
   }
   function release(target) {
-    arrowsLeft--; shots++;
+    shots++;
     reload = RELOAD_T;
     const obj = makeArrow();
     // 射手が見えていれば弓の矢摺から、一人称なら目の少し前から
@@ -806,6 +924,8 @@ export function createGame({ scene, camera, renderer, T, env }) {
     an.t = 0;
     if (an.fx) { an.charge = -1; an.fx.tele.visible = false; }
     an.target = an.escape();
+    an.startFall();
+    if (an.kind !== 'horse') spawnT = Math.min(spawnT, rand(0.5, 1.5)); // 仕留めたらすぐ次の鹿が降りてくる
     sfx.hit(dist);
     popup(an.q.root.position.clone().add(new V3(0, 2, 0)),
       `${NAMES[an.kind]} ${vital ? '急所 ' : ''}+${pts}`, an.kind === 'horse' ? 'gold' : '');
@@ -1085,7 +1205,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
   }
   function resetRound() {
     clearRound();
-    elapsed = 0; timeLeft = ROUND_T; arrowsLeft = ARROWS; score = 0; shots = 0; hits = 0; reload = 0.4; longest = 0; drawing = null;
+    elapsed = 0; timeLeft = ROUND_T; arrowsLeft = ARROWS; score = 0; shots = 0; hits = 0; reload = 0.4; longest = 0; drawing = null; ko = null; archer.root.matrixAutoUpdate = true; archer.root.matrix.identity();
     tally.stag = tally.doe = tally.horse = 0;
     spawnT = 2.5;
     horseAt = Math.random() < 0.85 ? rand(30, ROUND_T - 70) : -1;
@@ -1132,7 +1252,9 @@ export function createGame({ scene, camera, renderer, T, env }) {
   }
 
   function endRound() {
+    const fell = !!ko;
     setMode('result');
+    ui.result.querySelector('.gs').textContent = fell ? 'ゲームオーバー — 白馬の光に打たれ、池に落ちた' : '結果';
     if (document.pointerLockElement) document.exitPointerLock();
     const acc = shots ? Math.round((hits / shots) * 100) : 0;
     const isBest = score > best;
@@ -1311,6 +1433,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     updateAimStick(dt);
     let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x;
     let mz = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - joy.y;
+    if (ko) { mx = 0; mz = 0; }
     const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
     const sprint = keys.ShiftLeft || keys.ShiftRight || joy.mag > 0.92;
     const vmax = sprint ? 4.2 : 2.3;
@@ -1372,7 +1495,15 @@ export function createGame({ scene, camera, renderer, T, env }) {
     camera.position.y = Math.max(camera.position.y, 0.45);
     camera.up.set(0, 1, 0);
     camera.lookAt(_ac.copy(eyeW).addScaledVector(f, aimD));
-    archer.root.visible = k < 0.5 && mode !== 'off';
+    if (ko) {
+      // 落ちていく天狗を少し引いた後ろから見る
+      const u = smoothstep(0, 0.8, ko.t);
+      camera.position.copy(eyeW).addScaledVector(f, -2.8 - 2.5 * u).addScaledVector(right, 0.8 - 1.6 * u);
+      camera.position.y = eyeW.y + 0.5 + 1.2 * u;
+      const lf = _a.set(-Math.cos(player.yaw), 0, Math.sin(player.yaw));
+      camera.lookAt(_ac.copy(eyeW).addScaledVector(lf, 0.9 * u).add(_b.set(0, -0.6 * u, 0)).addScaledVector(f, 2 * (1 - u)));
+    }
+    archer.root.visible = (k < 0.5 || !!ko) && mode !== 'off';
     viewBow.root.visible = !archer.root.visible;
     camera.rotateZ(roll * 0.6);
     if (shake > 0) {
@@ -1439,8 +1570,9 @@ export function createGame({ scene, camera, renderer, T, env }) {
       // 出現
       spawnT -= dt;
       const live = animals.filter((a) => a.state !== 'gone' && a.state !== 'flee' && a.state !== 'hit').length;
-      const maxLive = Math.min(2 + Math.floor(elapsed / 50), 4);
-      if ((spawnT <= 0 && live < maxLive) || live === 0 && spawnT < 3) {
+      // 仕留めるほど早く次が出る: 常に 2 頭以上、時間とともに最大 5 頭まで増える
+      const maxLive = Math.min(2 + Math.floor(elapsed / 40), 5);
+      if ((spawnT <= 0 && live < maxLive) || (live < 2 && spawnT < 4)) {
         const r = Math.random();
         const kind = r < 0.42 ? 'stag' : 'doe';
         const a = spawn(kind);
@@ -1449,13 +1581,13 @@ export function createGame({ scene, camera, renderer, T, env }) {
           const near = shoreSpots.filter((s) => s !== a.spot && Math.hypot(s.x - a.spot.x, s.y - a.spot.y) < 14 && (a.type !== 'road' || s.roadD < 40));
           if (near.length) spawn(Math.random() < 0.3 ? 'stag' : 'doe', near[Math.floor(Math.random() * near.length)], a.type);
         }
-        spawnT = rand(5, 11);
+        spawnT = rand(4, 8);
       }
       if (!horseDone && horseAt > 0 && elapsed > horseAt) {
         horseDone = true;
         if (!spawn('horse')) { horseAt = elapsed + 5; horseDone = false; }
       }
-      if (timeLeft <= 0 || (arrowsLeft === 0 && flying.length === 0 && reload <= 0)) endRound();
+      if (timeLeft <= 0) endRound();
     } else if (mode === 'title') {
       player.yaw += dt * 0.05;
       player.pitch += (2 * DEG - player.pitch) * dt;
@@ -1479,7 +1611,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     // 弓: 矢を番えて引く
     if (mode === 'play') {
       const k = 1 - reload / RELOAD_T;
-      const arrowOn = arrowsLeft > 0 && k > 0.25;
+      const arrowOn = k > 0.25;
       if (reload > 0 && k > 0.25 && k - dt / RELOAD_T <= 0.25) sfx.nock();
       if (drawing) {
         drawing.t += dt;
@@ -1496,7 +1628,8 @@ export function createGame({ scene, camera, renderer, T, env }) {
       music.setScene(horseLive ? 'horse' : 'play');
       rangeFind();
     }
-    if (archer.root.visible) archer.update(eyeW, player.yaw, player.pitch, mode === 'play' ? drawAmt : 0.0, mode === 'play' ? archerArrow : true, dt);
+    if (archer.root.visible) archer.update(eyeW, player.yaw, player.pitch, mode === 'play' && !ko ? drawAmt : 0.0, mode === 'play' && !ko ? archerArrow : true, dt);
+    if (ko && mode === 'play') updateKO(dt);
     vmCam.fov = 60;
     vmCam.aspect = camera.aspect;
     vmCam.updateProjectionMatrix();
@@ -1518,14 +1651,14 @@ export function createGame({ scene, camera, renderer, T, env }) {
     ui.score.textContent = score.toLocaleString();
     ui.time.textContent = fmt(timeLeft);
     ui.time.classList.toggle('low', timeLeft < 20);
-    ui.arrows.textContent = `${arrowsLeft}`;
+    ui.arrows.textContent = `${tally.stag + tally.doe + tally.horse}`; // 仕留めた数
     ui.elev.textContent = `${player.pitch >= 0 ? '+' : ''}${(player.pitch / DEG).toFixed(1)}°`;
     const az = azimuth();
     ui.az.textContent = `${az.toFixed(0).padStart(3, '0')}° ${DIRS[Math.round(az / 45) % 8]}`;
     ui.dist.textContent = ray.d < 400 ? `${Math.round(ray.d)} m${ray.what ? ' ' + NAMES[ray.what.kind] : ''}` : '— m';
     ui.dist.classList.toggle('on', !!ray.what);
     ui.reload.style.width = `${(1 - reload / RELOAD_T) * 100}%`;
-    ui.reload.parentElement.classList.toggle('ready', reload <= 0 && !drawing && arrowsLeft > 0);
+    ui.reload.parentElement.classList.toggle('ready', reload <= 0 && !drawing);
     // 風: 画面上の向き
     const wx = Math.cos(scenery.windDir), wz = Math.sin(scenery.windDir);
     const lx = wx * Math.cos(player.yaw) - wz * Math.sin(player.yaw);
@@ -1668,6 +1801,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     fire: () => { reload = 0; fire(); if (drawing) { const tg = drawing.target; drawing = null; release(tg); } }, // テスト用: 引かずに即放つ
     press: () => { reload = 0; fire(); },
     get drawing() { return drawing; },
+    get ko() { return ko; },
     step: (dt = 1 / 30, n = 1) => { for (let i = 0; i < n; i++) update(dt); },
     get animals() { return animals; },
     get flying() { return flying; },

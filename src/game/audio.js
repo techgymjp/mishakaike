@@ -124,6 +124,14 @@ export const sfx = {
     noise(t, 0.3, 'bandpass', 1400, 0.9, 0.22 * k, 0.003);
     tone(t + 0.02, 0.08, 'sine', 900, 1600, 0.05 * k);
   },
+  plunge(d, big = 1) { // 獣が池に落ちる「ジャボン」
+    if (!ctx) return;
+    const t = ctx.currentTime, k = att(d) * 1.6 * big;
+    tone(t, 0.25, 'sine', 160, 50, 0.4 * k, 0.004); // 重い着水
+    noise(t, 0.55, 'lowpass', 900, 0.7, 0.5 * k, 0.004); // ザブン
+    noise(t + 0.03, 0.9, 'bandpass', 2200, 0.8, 0.2 * k, 0.02); // しぶき
+    for (let i = 0; i < 5; i++) tone(t + 0.25 + i * 0.09 + Math.random() * 0.05, 0.08, 'sine', 380 + Math.random() * 300, 900 + Math.random() * 500, 0.06 * k, 0.01); // 泡
+  },
   alarm(d) { // ニホンジカの警戒声「ピャッ」
     if (!ctx) return;
     const t = ctx.currentTime, k = att(d) * 2;
