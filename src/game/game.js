@@ -35,7 +35,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     pause: $('gPause'), resume: $('gResume'), quit: $('gQuit'),
     result: $('gResult'), rScore: $('rScore'), rDetail: $('rDetail'), rBest: $('rBest'), rScene: $('rScene'),
     again: $('gAgain'), toTitle: $('gToTitle'), canvas: $('gCanvas'), pops: $('gPops'),
-    flashFx: $('gFlash'), bgm: $('gBgm'), banner: $('gBanner'), joy: $('joy'), knob: $('knob'), aimJoy: $('aimJoy'), aimKnob: $('aimKnob'), fireBtn: $('fireBtn'), zoomBtn: $('zoomBtn'), backToGame: $('backToGame'),
+    flashFx: $('gFlash'), bgm: $('gBgm'), banner: $('gBanner'), joy: $('joy'), knob: $('knob'), aimJoy: $('aimJoy'), aimKnob: $('aimKnob'), fireBtn: $('fireBtn'), zoomBtn: $('zoomBtn'), viewBtn: $('viewBtn'), backToGame: $('backToGame'),
   };
   const hctx = ui.canvas.getContext('2d');
   const canvas = renderer.domElement;
@@ -66,6 +66,11 @@ export function createGame({ scene, camera, renderer, T, env }) {
   vmScene.add(vmHemi, vmSun, vmCam);
   const viewBow = createViewBow();
   vmCam.add(viewBow.root);
+  function toggleView() {
+    thirdPerson = !thirdPerson;
+    localStorage.setItem('mishaka_view', thirdPerson ? 'third' : 'first');
+    flash(thirdPerson ? '天狗の後ろからの視点' : '天狗の目の視点');
+  }
   // 後ろから見る射手 (ナスカと同じく肩越しのカメラ)。V で一人称と切り替え
   const archer = createArcher();
   scene.add(archer.root);
@@ -1104,7 +1109,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
       if (e.code.startsWith('Arrow')) e.preventDefault();
       if (e.code === 'KeyP') { setMode('paused'); if (document.pointerLockElement) document.exitPointerLock(); }
     }
-    if (e.code === 'KeyV') { thirdPerson = !thirdPerson; localStorage.setItem('mishaka_view', thirdPerson ? 'third' : 'first'); flash(thirdPerson ? '後ろからの視点' : '射手の目の視点'); }
+    if (e.code === 'KeyV') toggleView();
     if (e.code === 'KeyM') flash(toggleMute() ? '消音' : '音あり');
     if (e.code === 'KeyB') { const o = music.toggle(); flash(o ? 'BGM 入' : 'BGM 切'); updateBgmBtn(); }
   });
@@ -1177,6 +1182,8 @@ export function createGame({ scene, camera, renderer, T, env }) {
     ui.fireBtn.classList.add('down'); setTimeout(() => ui.fireBtn.classList.remove('down'), 120);
   }, { passive: false });
   ui.fireBtn.addEventListener('click', () => fire());
+  ui.viewBtn.addEventListener('touchstart', (e) => { e.preventDefault(); toggleView(); }, { passive: false });
+  ui.viewBtn.addEventListener('click', () => toggleView());
   ui.zoomBtn.addEventListener('touchstart', (e) => { e.preventDefault(); player.zoomHeld = !player.zoomHeld; ui.zoomBtn.classList.toggle('on', player.zoomHeld); }, { passive: false });
   // 右スティックの効き: 小さく倒すと微調整, 大きく倒すと素早く振り向く
   function updateAimStick(dt) {
