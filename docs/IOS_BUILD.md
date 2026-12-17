@@ -8,10 +8,7 @@
 - 対応端末：iPhone（横画面固定）。iPad では iPhone 用の画面で動きます
 - ホーム画面の名前：日本語の端末では「御射鹿」、英語では「Divine Archer」（ゲームと同じ 24 言語。`ios/App/App/*.lproj/InfoPlist.strings`）
 - 広告：AdMob（iOS 用のアプリと広告ユニット）。起動時に「トラッキングの許可」の確認画面が出ます
-
-> **まだやること**：AdMob で iOS アプリを登録して作った ID を、次の 2 か所に入れる（入るまでは Google のテスト用 ID で動き、GitHub Actions の TestFlight アップロードもしません）
-> - `ios/App/App/Info.plist` の `GADApplicationIdentifier`（アプリ ID。`ca-app-pub-…~…`）
-> - `src/game/ads.js` の `UNITS.ios.production`（バナー・インタースティシャル・リワードの広告ユニット ID。`ca-app-pub-…/…`）
+- AdMob の iOS 用 ID：アプリ ID は `ios/App/App/Info.plist` の `GADApplicationIdentifier`、広告ユニット（バナー・インタースティシャル・リワード）は `src/game/ads.js` の `UNITS.ios.production` に入れてあります
 
 ---
 
@@ -208,7 +205,7 @@ https://github.com/techgymjp/mishakaike/settings/secrets/actions （リポジト
 ワークフロー `.github/workflows/ios-release.yml`（と `scripts/ios_profile.py`）を入れてあります。次の 2 つがそろっていれば、`main` に push するたびに、本番広告の設定でビルドして App Store Connect（TestFlight）にアップロードします。そろっていなければ何もしません。
 
 - Secrets が 5 つ登録されている
-- iOS 用の AdMob の ID（Info.plist のアプリ ID と `src/game/ads.js` の `UNITS.ios.production`）が入っている
+- iOS 用の AdMob の ID（Info.plist のアプリ ID と `src/game/ads.js` の `UNITS.ios.production` の 3 つ）が入っている（入れてあります）
 
 あわせて `.github/workflows/ios.yml` が、push のたびに署名なし・シミュレーター向けで「Xcode でビルドできるか」を確認します（Secrets 不要）。
 
