@@ -1,0 +1,338 @@
+{
+ "ja": {
+  "play": "ja-JP",
+  "name": "御射鹿池 天狗の弓 - 鹿狩り弓矢ゲーム",
+  "subtitle": "御頭祭の伝承、小舟から射る3Dアーチェリー",
+  "keywords": "狩猟,ハンティング,アーチェリー,弓道,射的,狙撃,スナイパー,シューティング,諏訪,茅野,長野,奥蓼科,妖怪,和風,伝説,神話,ボート,舟,湖,紅葉,白馬,風景,自然,鹿撃ち",
+  "promotionalText": "御射鹿池に浮かぶ小舟から、天狗となって鹿を射る弓矢アーチェリーの3D狩りゲーム。御頭祭で知られる諏訪の鹿の伝承がモチーフ。",
+  "description": "長野県茅野市・奥蓼科の山あいにある、鏡のように静かな池。神が鹿を射たという言い伝えの残るこの池に、あなたは天狗となって小舟を浮かべます。\n\n森や道から水辺に降りてくる鹿を、弓で射止めましょう。持ち時間は 3 分、矢は尽きません。仕留めるとすぐに次の鹿が現れるので、早く射るほど高得点になります。\n\n● 引いて、待って、放つ\nSHOT を押すと天狗が弓を引き絞り、約 1 秒後に矢を放ちます。狙いは押した瞬間に決まるので、歩く鹿は進む先を狙ってください。頭に当てると 1.5 倍、遠くから射るほど高得点です。\n\n● 白馬\nときどき岸辺に白馬が現れます。射止めれば大きな誉れ。ただし白馬は光を溜めて舟を狙ってきます。光が見えたら舟を漕いでかわしましょう。当たると天狗は池に転げ落ちてしまいます。\n\n● 毎回ちがう景色\n新緑・紅葉・晩秋・初冬。朝の靄、夕暮れの光、さざ波や鏡のような水面が毎回変わります。地形と池の形は、実際の標高データと地図データから 3D で再現しています。\n\n● かんたん操作\n左スティックで漕ぐ、右スティックで狙う、SHOT で射る。天狗の背後からの視点と天狗の目線を切り替えられ、ズームでじっくり狙えます。\n\n24 言語に対応。広告を含みます。",
+  "screenshots": [
+   "6.3inch/ja-1-title.jpg",
+   "6.3inch/ja-2-aim.jpg",
+   "6.3inch/ja-3-white-horse.jpg",
+   "6.3inch/ja-4-result.jpg"
+  ]
+ },
+ "en-US": {
+  "play": "en-US",
+  "name": "Divine Archer: Deer Pond 3D",
+  "subtitle": "Tengu archery on a Japan pond",
+  "keywords": "archery,hunting,bow,arrow,stag,japan,folklore,yokai,boat,lake,sniper,shooting,autumn,horse,hunter",
+  "promotionalText": "Become a tengu and shoot deer with a bow from a boat on a mirror-still pond.",
+  "description": "A small boat drifts on a pond as still as a mirror, deep in the mountains of Nagano, Japan. Legend says a deer was once shot here by a god. Now it is your turn.\n\nBecome a tengu, a winged mountain spirit of Japanese folklore, and shoot the deer that come down from the forest and the road to the water's edge. You have three minutes and unlimited arrows. Each kill brings the next deer down quickly, so the faster you hit, the higher you score.\n\n● Draw, wait, release\nPress SHOT and the tengu draws the bow; the arrow flies about one second later. The aim is fixed the moment you press, so lead walking deer and time your shot. Head shots score ×1.5, and longer shots score more.\n\n● The white horse\nSometimes a white horse appears on the shore. Bringing it down is a great honor, but it gathers light and fires it at your boat. When you see the glow, row away to dodge, or the tengu tumbles into the pond.\n\n● A different landscape every round\nFresh green, autumn colors, late autumn and early winter. Morning mist, evening light, ripples and mirror-still water change every round. The terrain and shoreline are recreated in 3D from real elevation and map data.\n\n● Easy controls\nLeft stick to row, right stick to aim, SHOT to fire. Switch between a view from behind the tengu and the tengu's own eyes, and zoom in to aim carefully.\n\nAvailable in 24 languages. Contains ads.",
+  "screenshots": [
+   "6.3inch/en-1-title.jpg",
+   "6.3inch/en-2-aim.jpg",
+   "6.3inch/en-3-white-horse.jpg",
+   "6.3inch/en-4-result.jpg"
+  ]
+ },
+ "zh-Hans": {
+  "play": "zh-CN",
+  "name": "神射手: 鹿池 3D",
+  "subtitle": "化身天狗，在小船上张弓射鹿",
+  "keywords": "射箭,狩猎,弓箭,打猎,鹿,天狗,妖怪,日本,长野,湖,船,狙击,射击,风景,红叶,白马,传说,和风,森林,自然",
+  "promotionalText": "化身天狗，在明镜般平静的池上泛舟，用弓射击走到水边的鹿。",
+  "description": "在日本长野县的深山之中，一叶小舟漂浮在明镜般平静的池面上。相传，曾有神明在这里射鹿。如今，轮到你了。\n\n化身天狗——日本民间传说中长着翅膀的山中精怪，射击从森林和道路走到水边的鹿。限时 3 分钟，箭矢无限。每射中一只，下一只鹿很快就会下来，出手越快，得分越高。\n\n● 拉弓、等待、放箭\n按下 SHOT，天狗便会拉弓，约 1 秒后箭矢射出。瞄准方向在按下的瞬间就已确定，所以对行走中的鹿要预判前方，把握好出手时机。射中头部得分 ×1.5，距离越远得分越高。\n\n● 白马\n岸边有时会出现白马。射中白马是莫大的荣耀，但白马会聚集光芒射向你的小舟。看到光芒时请划船躲开，否则天狗会跌进池中。\n\n● 每一局都是不同的风景\n新绿、红叶、晚秋、初冬。清晨的薄雾、黄昏的光线、粼粼波纹与镜面般的水面，每一局都会变化。地形与湖岸依据真实的海拔与地图数据以 3D 重现。\n\n● 操作简单\n左摇杆划船，右摇杆瞄准，SHOT 放箭。可在天狗背后视角与天狗第一人称视角之间切换，还能放大画面仔细瞄准。\n\n支持 24 种语言。含广告。",
+  "screenshots": [
+   "6.3inch/zh-CN-1-title.jpg",
+   "6.3inch/zh-CN-2-aim.jpg",
+   "6.3inch/zh-CN-3-white-horse.jpg",
+   "6.3inch/zh-CN-4-result.jpg"
+  ]
+ },
+ "zh-Hant": {
+  "play": "zh-TW",
+  "name": "神射手: 鹿池 3D",
+  "subtitle": "化身天狗，在小船上張弓射鹿",
+  "keywords": "射箭,狩獵,弓箭,打獵,鹿,天狗,妖怪,日本,長野,湖,船,狙擊,射擊,風景,紅葉,白馬,傳說,和風,森林,自然",
+  "promotionalText": "化身天狗，在明鏡般平靜的池上泛舟，用弓射擊走到水邊的鹿。",
+  "description": "在日本長野縣的深山之中，一葉小舟漂浮在明鏡般平靜的池面上。相傳，曾有神明在這裡射鹿。如今，輪到你了。\n\n化身天狗——日本民間傳說中長著翅膀的山中精怪，射擊從森林和道路走到水邊的鹿。限時 3 分鐘，箭矢無限。每射中一隻，下一隻鹿很快就會下來，出手越快，得分越高。\n\n● 拉弓、等待、放箭\n按下 SHOT，天狗便會拉弓，約 1 秒後箭矢射出。瞄準方向在按下的瞬間就已確定，所以對行走中的鹿要預判前方，掌握好出手時機。射中頭部得分 ×1.5，距離越遠得分越高。\n\n● 白馬\n岸邊有時會出現白馬。射中白馬是莫大的榮耀，但白馬會聚集光芒射向你的小舟。看到光芒時請划船躲開，否則天狗會跌進池中。\n\n● 每一局都是不同的風景\n新綠、紅葉、晚秋、初冬。清晨的薄霧、黃昏的光線、粼粼波紋與鏡面般的水面，每一局都會變化。地形與湖岸依據真實的海拔與地圖資料以 3D 重現。\n\n● 操作簡單\n左搖桿划船，右搖桿瞄準，SHOT 放箭。可在天狗背後視角與天狗第一人稱視角之間切換，還能放大畫面仔細瞄準。\n\n支援 24 種語言。含廣告。",
+  "screenshots": [
+   "6.3inch/zh-TW-1-title.jpg",
+   "6.3inch/zh-TW-2-aim.jpg",
+   "6.3inch/zh-TW-3-white-horse.jpg",
+   "6.3inch/zh-TW-4-result.jpg"
+  ]
+ },
+ "ko": {
+  "play": "ko-KR",
+  "name": "신의 궁수: 사슴 연못 3D",
+  "subtitle": "텐구가 되어 배 위에서 활로 사냥",
+  "keywords": "양궁,사냥,활,화살,사슴,텐구,요괴,일본,나가노,호수,연못,보트,저격,슈팅,단풍,백마,전설,풍경,숲,자연",
+  "promotionalText": "텐구가 되어 거울처럼 고요한 연못의 배 위에서 물가로 내려오는 사슴을 활로 쏘는 게임.",
+  "description": "일본 나가노현 깊은 산속, 거울처럼 고요한 연못 위에 작은 배 한 척이 떠 있습니다. 옛날 이곳에서 신이 사슴을 쏘았다는 전설이 전해집니다. 이제 당신의 차례입니다.\n\n일본 민담 속 날개 달린 산의 요괴, 텐구가 되어 숲과 길에서 물가로 내려오는 사슴을 활로 쏘세요. 제한 시간은 3분, 화살은 무한합니다. 사냥할 때마다 다음 사슴이 곧바로 내려오므로, 빨리 맞힐수록 점수가 높아집니다.\n\n● 당기고, 기다리고, 쏜다\nSHOT을 누르면 텐구가 활을 당기고, 약 1초 뒤에 화살이 날아갑니다. 조준은 누르는 순간 고정되므로, 걸어가는 사슴은 앞쪽을 노리고 타이밍을 맞춰 쏘세요. 머리에 맞히면 ×1.5, 멀리서 쏠수록 점수가 높아집니다.\n\n● 백마\n때때로 물가에 백마가 나타납니다. 백마를 쓰러뜨리는 것은 큰 영예지만, 백마는 빛을 모아 배를 향해 쏩니다. 빛이 보이면 노를 저어 피하세요. 맞으면 텐구가 연못에 굴러떨어집니다.\n\n● 매번 다른 풍경\n신록, 단풍, 늦가을, 초겨울. 아침 안개, 저녁 햇살, 잔물결과 거울 같은 수면이 판마다 바뀝니다. 지형과 물가는 실제 표고 데이터와 지도 데이터를 바탕으로 3D로 재현했습니다.\n\n● 간단한 조작\n왼쪽 스틱으로 노 젓기, 오른쪽 스틱으로 조준, SHOT으로 발사. 텐구 뒤에서 보는 시점과 텐구의 눈으로 보는 시점을 전환할 수 있고, 줌으로 차분히 조준할 수 있습니다.\n\n24개 언어 지원. 광고 포함.",
+  "screenshots": [
+   "6.3inch/ko-KR-1-title.jpg",
+   "6.3inch/ko-KR-2-aim.jpg",
+   "6.3inch/ko-KR-3-white-horse.jpg",
+   "6.3inch/ko-KR-4-result.jpg"
+  ]
+ },
+ "es-ES": {
+  "play": "es-ES",
+  "name": "Arquero Divino: Ciervos 3D",
+  "subtitle": "Tiro con arco desde una barca",
+  "keywords": "arco,flecha,caza,cazador,ciervo,tengu,yokai,japón,lago,estanque,barca,francotirador,tiro,caballo",
+  "promotionalText": "Eres un tengu que dispara con arco a los ciervos desde una barca en un estanque.",
+  "description": "Una pequeña barca flota a la deriva en un estanque quieto como un espejo, en lo más profundo de las montañas de Nagano, en Japón. Cuenta la leyenda que aquí un dios abatió a un ciervo. Ahora te toca a ti.\n\nEres un tengu, un espíritu alado de las montañas del folclore japonés, y disparas a los ciervos que bajan del bosque y del camino hasta la orilla. Tienes 3 minutos y flechas ilimitadas. Cada pieza abatida hace bajar pronto al siguiente ciervo: cuanto más rápido aciertes, más puntos sumarás.\n\n● Tensar, esperar, soltar\nPulsa SHOT y el tengu tensa el arco; la flecha sale aproximadamente un segundo después. La puntería queda fijada en el instante en que pulsas, así que adelántate a los ciervos que caminan y calcula bien el momento. Los disparos a la cabeza valen ×1,5, y los disparos más lejanos puntúan más.\n\n● Caballo blanco\nA veces aparece un caballo blanco en la orilla. Abatirlo es un gran honor, pero reúne luz y la dispara contra tu barca. Cuando veas el resplandor, rema para esquivarlo, o el tengu caerá al estanque.\n\n● Un paisaje distinto en cada partida\nVerde nuevo, Follaje otoñal, Fin de otoño e Inicio del invierno. La niebla de la mañana, la luz del atardecer, las ondas y el agua quieta como un espejo cambian en cada partida. El terreno y la orilla están recreados en 3D a partir de datos reales de altitud y cartografía.\n\n● Controles sencillos\nJoystick izquierdo para remar, joystick derecho para apuntar y SHOT para disparar. Alterna entre la vista desde detrás del tengu y la vista a través de sus propios ojos, y usa el zoom para apuntar con calma.\n\nDisponible en 24 idiomas. Contiene anuncios.",
+  "screenshots": [
+   "6.3inch/es-ES-1-title.jpg",
+   "6.3inch/es-ES-2-aim.jpg",
+   "6.3inch/es-ES-3-white-horse.jpg",
+   "6.3inch/es-ES-4-result.jpg"
+  ]
+ },
+ "fr-FR": {
+  "play": "fr-FR",
+  "name": "L’Archer Divin : Cerfs 3D",
+  "subtitle": "Tir à l'arc en barque au Japon",
+  "keywords": "arc,flèche,chasse,chasseur,cerf,tengu,yokai,japon,lac,étang,barque,sniper,tir,automne,cheval,forêt",
+  "promotionalText": "Incarnez un tengu et tirez à l’arc sur les cerfs depuis une barque sur un étang.",
+  "description": "Une petite barque dérive sur un étang lisse comme un miroir, au cœur des montagnes de Nagano, au Japon. On raconte qu’un dieu y abattit jadis un cerf. C’est maintenant votre tour.\n\nVous incarnez un tengu, esprit ailé des montagnes du folklore japonais, et tirez sur les cerfs qui descendent de la forêt et de la route jusqu’au bord de l’eau. Vous avez 3 minutes et des flèches à volonté. Chaque prise fait vite descendre le cerf suivant : plus vous touchez vite, plus vous marquez.\n\n● Bander, attendre, lâcher\nAppuyez sur SHOT et le tengu bande son arc ; la flèche part environ une seconde plus tard. La visée est fixée au moment où vous appuyez : anticipez la marche des cerfs et choisissez bien votre instant. Un tir à la tête rapporte ×1,5, et plus le tir est long, plus il rapporte.\n\n● Cheval blanc\nParfois, un cheval blanc apparaît sur la rive. L’abattre est un grand honneur, mais il concentre la lumière et la projette sur votre barque. Quand vous voyez la lueur, ramez pour l’esquiver, sinon le tengu bascule dans l’étang.\n\n● Un paysage différent à chaque partie\nJeune verdure, couleurs d’automne, fin d’automne et début d’hiver. Brume matinale, lumière du soir, ondulations et eau lisse comme un miroir changent à chaque partie. Le relief et les berges sont reconstitués en 3D à partir de données réelles d’altitude et de cartographie.\n\n● Commandes simples\nStick gauche pour ramer, stick droit pour viser, SHOT pour tirer. Passez de la vue derrière le tengu à la vue à travers ses yeux, et zoomez pour viser avec soin.\n\nDisponible en 24 langues. Contient des publicités.",
+  "screenshots": [
+   "6.3inch/fr-FR-1-title.jpg",
+   "6.3inch/fr-FR-2-aim.jpg",
+   "6.3inch/fr-FR-3-white-horse.jpg",
+   "6.3inch/fr-FR-4-result.jpg"
+  ]
+ },
+ "de-DE": {
+  "play": "de-DE",
+  "name": "Göttlicher Schütze: Hirsch 3D",
+  "subtitle": "Bogenjagd vom Boot in Japan",
+  "keywords": "bogen,pfeil,jagd,jäger,hirsch,tengu,yokai,japan,see,teich,boot,scharfschütze,schießen,herbst,pferd",
+  "promotionalText": "Als Tengu vom Boot auf einem spiegelglatten Teich mit dem Bogen Hirsche jagen.",
+  "description": "Tief in den Bergen von Nagano in Japan treibt ein kleines Boot auf einem Teich, still wie ein Spiegel. Der Legende nach erlegte hier einst ein Gott einen Hirsch. Jetzt bist du an der Reihe.\n\nDu bist ein Tengu, ein geflügelter Berggeist aus der japanischen Sagenwelt, und schießt auf die Hirsche, die aus dem Wald und von der Straße ans Ufer herabkommen. Du hast 3 Minuten und unbegrenzt Pfeile. Nach jedem Treffer kommt rasch der nächste Hirsch – je schneller du triffst, desto mehr Punkte.\n\n● Spannen, warten, loslassen\nDrückst du SHOT, spannt der Tengu den Bogen; etwa eine Sekunde später fliegt der Pfeil. Das Ziel steht fest, sobald du drückst – halte also bei gehenden Hirschen vor und wähle den richtigen Moment. Kopftreffer zählen ×1,5, und weite Schüsse bringen mehr Punkte.\n\n● Weißes Pferd\nManchmal erscheint ein weißes Pferd am Ufer. Es zu erlegen ist eine große Ehre, doch es sammelt Licht und feuert es auf dein Boot. Siehst du das Leuchten, rudere zur Seite – sonst stürzt der Tengu in den Teich.\n\n● Jede Runde eine andere Landschaft\nFrisches Grün, Herbstlaub, Spätherbst und Frühwinter. Morgennebel, Abendlicht, kleine Wellen und spiegelglattes Wasser wechseln jede Runde. Gelände und Uferlinie sind anhand echter Höhen- und Kartendaten in 3D nachgebildet.\n\n● Einfache Steuerung\nLinker Stick zum Rudern, rechter Stick zum Zielen, SHOT zum Schießen. Wechsle zwischen der Ansicht hinter dem Tengu und seiner eigenen Sicht, und zoome heran, um in Ruhe zu zielen.\n\nIn 24 Sprachen verfügbar. Enthält Werbung.",
+  "screenshots": [
+   "6.3inch/de-DE-1-title.jpg",
+   "6.3inch/de-DE-2-aim.jpg",
+   "6.3inch/de-DE-3-white-horse.jpg",
+   "6.3inch/de-DE-4-result.jpg"
+  ]
+ },
+ "it": {
+  "play": "it-IT",
+  "name": "Arciere Divino: Cervi 3D",
+  "subtitle": "Tiro con l'arco da una barca",
+  "keywords": "arco,freccia,caccia,cacciatore,cervo,tengu,yokai,giappone,lago,stagno,barca,cecchino,tiro,cavallo",
+  "promotionalText": "Da tengu, in barca su uno stagno a specchio, colpisci i cervi con l’arco.",
+  "description": "Una piccola barca scivola su uno stagno immobile come uno specchio, tra le montagne di Nagano, in Giappone. Si narra che qui un dio abbia un tempo colpito un cervo. Ora tocca a te.\n\nDiventa un tengu, spirito alato delle montagne del folklore giapponese, e colpisci i cervi che scendono dal bosco e dalla strada fino alla riva. Hai 3 minuti e frecce infinite. Ogni preda abbattuta fa scendere presto il cervo successivo: più colpisci in fretta, più punti fai.\n\n● Tendi, aspetta, scocca\nPremi SHOT e il tengu tende l’arco; la freccia parte circa un secondo dopo. La mira si blocca nel momento in cui premi, quindi anticipa i cervi in movimento e scegli bene il momento. Un colpo alla testa vale ×1,5 e i tiri più lunghi valgono di più.\n\n● Il Cavallo bianco\nA volte sulla riva compare il Cavallo bianco. Abbatterlo è un grande onore, ma raccoglie la luce e la scaglia contro la tua barca. Quando vedi il bagliore, rema via per schivarla, o il tengu finirà nello stagno.\n\n● Un paesaggio diverso a ogni partita\nVerde nuovo, Foliage, Tardo autunno e Inizio inverno. Nebbia mattutina, luce della sera, increspature e acqua a specchio cambiano a ogni partita. Il terreno e le rive sono ricostruiti in 3D da dati altimetrici e cartografici reali.\n\n● Comandi semplici\nStick sinistro per remare, stick destro per mirare, SHOT per tirare. Passa dalla visuale alle spalle del tengu a quella dei suoi occhi e usa lo zoom per mirare con calma.\n\nDisponibile in 24 lingue. Contiene pubblicità.",
+  "screenshots": [
+   "6.3inch/it-IT-1-title.jpg",
+   "6.3inch/it-IT-2-aim.jpg",
+   "6.3inch/it-IT-3-white-horse.jpg",
+   "6.3inch/it-IT-4-result.jpg"
+  ]
+ },
+ "pt-BR": {
+  "play": "pt-BR",
+  "name": "Arqueiro Divino: Cervos 3D",
+  "subtitle": "Arco e flecha de um barco",
+  "keywords": "arco,flecha,caça,caçador,cervo,tengu,yokai,japão,lago,barco,atirador,tiro,outono,cavalo,floresta",
+  "promotionalText": "Vire um tengu e acerte cervos com seu arco, de um barco numa lagoa espelhada.",
+  "description": "Um pequeno barco flutua numa lagoa parada como um espelho, nas montanhas de Nagano, no Japão. Dizem que um deus certa vez flechou um cervo aqui. Agora é a sua vez.\n\nVire um tengu, espírito alado das montanhas do folclore japonês, e acerte com o arco os cervos que descem da floresta e da estrada até a beira d’água. Você tem 3 minutos e flechas ilimitadas. Cada abate faz o próximo cervo descer logo — quanto mais rápido você acerta, mais pontos faz.\n\n● Puxe, espere, solte\nAperte SHOT e o tengu puxa o arco; a flecha sai cerca de um segundo depois. A mira fica travada no instante em que você aperta, então mire à frente dos cervos que estão andando e acerte o tempo do disparo. Tiros na cabeça valem ×1,5, e tiros de longe valem mais.\n\n● O Cavalo branco\nÀs vezes um Cavalo branco aparece na margem. Abatê-lo é uma grande honra, mas ele acumula luz e a dispara contra o seu barco. Ao ver o brilho, reme para desviar, ou o tengu cai na lagoa.\n\n● Uma paisagem diferente a cada partida\nVerde novo, Folhas de outono, Fim do outono e Início do inverno. Névoa da manhã, luz do entardecer, ondulações e água espelhada mudam a cada partida. O relevo e as margens são recriados em 3D a partir de dados reais de altitude e de mapas.\n\n● Controles simples\nAnalógico esquerdo para remar, analógico direito para mirar, SHOT para atirar. Alterne entre a visão por trás do tengu e a visão pelos olhos dele, e use o zoom para mirar com calma.\n\nDisponível em 24 idiomas. Contém anúncios.",
+  "screenshots": [
+   "6.3inch/pt-BR-1-title.jpg",
+   "6.3inch/pt-BR-2-aim.jpg",
+   "6.3inch/pt-BR-3-white-horse.jpg",
+   "6.3inch/pt-BR-4-result.jpg"
+  ]
+ },
+ "ru": {
+  "play": "ru-RU",
+  "name": "Божественный лучник: Олени 3D",
+  "subtitle": "Охота с луком с лодки в Японии",
+  "keywords": "лук,стрела,охота,охотник,олень,тэнгу,ёкай,япония,озеро,пруд,лодка,снайпер,стрельба,осень,конь,лес",
+  "promotionalText": "Станьте тэнгу и стреляйте из лука по оленям с лодки на зеркально тихом пруду.",
+  "description": "Маленькая лодка дрейфует по пруду, неподвижному, как зеркало, в горах Нагано в Японии. Говорят, когда-то здесь божество подстрелило оленя. Теперь ваша очередь.\n\nСтаньте тэнгу — крылатым горным духом из японского фольклора — и стреляйте по оленям, что спускаются к воде из леса и с дороги. У вас 3 минуты и бесконечные стрелы. После каждой добычи следующий олень спускается быстро — чем быстрее попадаете, тем больше очков.\n\n● Натянуть, выждать, отпустить\nНажмите SHOT, и тэнгу натянет лук; стрела вылетит примерно через секунду. Прицел фиксируется в момент нажатия, поэтому берите упреждение на идущих оленей и выбирайте момент. Попадание в голову даёт ×1,5, а дальние выстрелы приносят больше очков.\n\n● Белый конь\nИногда на берегу появляется Белый конь. Сразить его — большая честь, но он собирает свет и бьёт им по вашей лодке. Увидев сияние, отгребайте в сторону, иначе тэнгу свалится в пруд.\n\n● Каждый раунд — новый пейзаж\nМолодая зелень, Багрец осени, Поздняя осень и Начало зимы. Утренний туман, вечерний свет, рябь и зеркальная гладь меняются от раунда к раунду. Рельеф и берега воссозданы в 3D по реальным данным о высотах и картам.\n\n● Простое управление\nЛевый стик — грести, правый стик — целиться, SHOT — стрелять. Переключайтесь между видом из-за спины тэнгу и видом его глазами, а зум поможет прицелиться точнее.\n\nДоступно на 24 языках. Содержит рекламу.",
+  "screenshots": [
+   "6.3inch/ru-RU-1-title.jpg",
+   "6.3inch/ru-RU-2-aim.jpg",
+   "6.3inch/ru-RU-3-white-horse.jpg",
+   "6.3inch/ru-RU-4-result.jpg"
+  ]
+ },
+ "ar-SA": {
+  "play": "ar",
+  "name": "الرامي الإلهي: بركة الأيائل 3D",
+  "subtitle": "رماية بالقوس من قارب باليابان",
+  "keywords": "قوس,سهم,صيد,صياد,غزال,أيل,تنغو,يوكاي,اليابان,بحيرة,قارب,قناص,رماية,خريف,حصان,غابة",
+  "promotionalText": "كن تينغو وارمِ الأيائل بقوسك من قارب على بركة ساكنة كالمرآة.",
+  "description": "قارب صغير ينساب على بركة ساكنة كالمرآة، في أعماق جبال ناغانو في اليابان. يُروى أن إلهًا رمى أيّلًا هنا ذات يوم. والآن جاء دورك.\n\nكن تينغو، روح الجبال المجنّحة في الحكايات الشعبية اليابانية، وارمِ الأيائل النازلة من الغابة والطريق إلى حافة الماء. لديك 3 دقائق وسهام لا تنفد. كل صيد يُنزل الأيل التالي سريعًا، فكلما أسرعت في الإصابة زادت نقاطك.\n\n● اشدد، انتظر، أطلق\nاضغط SHOT فيشدّ التينغو القوس، وينطلق السهم بعد نحو ثانية. يُثبَّت التصويب لحظة الضغط، لذا صوّب أمام الأيائل الماشية واختر توقيت رميتك بعناية. الإصابة في الرأس تمنح ×1.5، والرميات البعيدة تمنح نقاطًا أكثر.\n\n● الحصان الأبيض\nيظهر الحصان الأبيض أحيانًا على الشاطئ. إسقاطه شرف عظيم، لكنه يجمع الضوء ويطلقه نحو قاربك. حين ترى الوهج، جدّف مبتعدًا لتتفاداه، وإلا سقط التينغو في البركة.\n\n● منظر مختلف في كل جولة\nخضرة جديدة، ألوان الخريف، أواخر الخريف، مطلع الشتاء. ضباب الصباح وضوء المساء والتموجات وسطح الماء الساكن كالمرآة تتغير في كل جولة. أُعيد بناء التضاريس والشواطئ بتقنية ثلاثية الأبعاد من بيانات حقيقية للارتفاعات والخرائط.\n\n● تحكم سهل\nالعصا اليسرى للتجديف، والعصا اليمنى للتصويب، وSHOT للرمي. بدّل بين المنظر من خلف التينغو والمنظر من عيني التينغو، وقرّب الصورة لتصوّب بتأنٍّ.\n\nمتاحة بـ 24 لغة. تحتوي على إعلانات.",
+  "screenshots": [
+   "6.3inch/ar-1-title.jpg",
+   "6.3inch/ar-2-aim.jpg",
+   "6.3inch/ar-3-white-horse.jpg",
+   "6.3inch/ar-4-result.jpg"
+  ]
+ },
+ "hi": {
+  "play": "hi-IN",
+  "name": "दिव्य धनुर्धर: हिरण तालाब 3D",
+  "subtitle": "नाव से धनुष-बाण से हिरण शिकार",
+  "keywords": "तीरंदाजी,धनुष,तीर,शिकार,शिकारी,हिरण,तेंगु,योकाई,जापान,झील,तालाब,नाव,निशानेबाज़,शूटिंग,घोड़ा",
+  "promotionalText": "तेंगू बनें और दर्पण जैसे शांत तालाब पर नाव से हिरणों पर तीर चलाएँ।",
+  "description": "जापान के नागानो के पहाड़ों में, दर्पण जैसे शांत तालाब पर एक छोटी नाव तैर रही है। कहते हैं कि यहाँ कभी एक देवता ने हिरण को तीर मारा था। अब आपकी बारी है।\n\nजापानी लोककथाओं की पंखों वाली पहाड़ी आत्मा, तेंगू बनें और जंगल और सड़क से पानी के किनारे उतरते हिरणों पर तीर चलाएँ। आपके पास 3 मिनट और असीमित तीर हैं। हर शिकार के बाद अगला हिरण जल्दी उतरता है — जितनी तेज़ी से निशाना लगाएँगे, उतने अधिक अंक।\n\n● खींचें, रुकें, छोड़ें\nSHOT दबाते ही तेंगू धनुष खींचता है; लगभग एक सेकंड बाद तीर छूटता है। निशाना दबाने के क्षण ही तय हो जाता है, इसलिए चलते हिरणों से थोड़ा आगे निशाना साधें और सही समय चुनें। सिर पर लगे तीर पर ×1.5 अंक मिलते हैं, और जितनी दूर से मारेंगे, उतने अधिक अंक।\n\n● सफ़ेद घोड़ा\nकभी-कभी किनारे पर सफ़ेद घोड़ा दिखाई देता है। उसे गिराना बड़े सम्मान की बात है, पर वह रोशनी इकट्ठा करके आपकी नाव पर छोड़ता है। चमक दिखते ही नाव खेकर बचें, वरना तेंगू तालाब में गिर पड़ेगा।\n\n● हर राउंड में नया दृश्य\nनई हरियाली, शरद के रंग, उत्तर शरद और आरंभिक शीत। सुबह की धुंध, शाम की रोशनी, लहरें और दर्पण जैसा पानी हर राउंड में बदलते हैं। भूभाग और किनारों को असली ऊँचाई और नक्शे के डेटा से 3D में फिर से बनाया गया है।\n\n● आसान नियंत्रण\nबाईं स्टिक से नाव खेएँ, दाईं स्टिक से निशाना लगाएँ, SHOT से तीर चलाएँ। तेंगू के पीछे के दृश्य और तेंगू की अपनी आँखों के दृश्य के बीच बदलें, और ज़ूम करके ध्यान से निशाना साधें।\n\n24 भाषाओं में उपलब्ध। इसमें विज्ञापन हैं।",
+  "screenshots": [
+   "6.3inch/hi-IN-1-title.jpg",
+   "6.3inch/hi-IN-2-aim.jpg",
+   "6.3inch/hi-IN-3-white-horse.jpg",
+   "6.3inch/hi-IN-4-result.jpg"
+  ]
+ },
+ "id": {
+  "play": "id",
+  "name": "Pemanah Ilahi: Kolam Rusa 3D",
+  "subtitle": "Memanah rusa dari perahu",
+  "keywords": "panah,busur,berburu,pemburu,rusa,tengu,yokai,jepang,danau,kolam,perahu,sniper,tembak,kuda",
+  "promotionalText": "Jadilah tengu dan panah rusa dari perahu di kolam yang tenang bagai cermin.",
+  "description": "Sebuah perahu kecil mengapung di kolam yang tenang bagai cermin, jauh di pegunungan Nagano, Jepang. Konon di sini seorang dewa pernah memanah seekor rusa. Kini giliranmu.\n\nJadilah tengu, roh gunung bersayap dari cerita rakyat Jepang, dan panah rusa yang turun dari hutan dan jalan ke tepi air. Waktumu 3 menit dan anak panahmu tak terbatas. Setiap buruan yang jatuh membuat rusa berikutnya cepat turun — makin cepat kamu memanah, makin besar skormu.\n\n● Tarik, tunggu, lepaskan\nTekan SHOT dan tengu menarik busurnya; anak panah melesat sekitar satu detik kemudian. Bidikan terkunci saat kamu menekan, jadi arahkan sedikit ke depan rusa yang berjalan dan atur waktumu. Tembakan ke kepala bernilai ×1,5, dan tembakan jarak jauh bernilai lebih tinggi.\n\n● Kuda putih\nSesekali Kuda putih muncul di tepi kolam. Menjatuhkannya adalah kehormatan besar, tetapi ia mengumpulkan cahaya dan menembakkannya ke perahumu. Saat melihat cahaya itu, dayung menjauh untuk menghindar, atau tengu akan terjungkal ke kolam.\n\n● Pemandangan berbeda di setiap ronde\nHijau segar, Warna gugur, Akhir gugur, dan Awal dingin. Kabut pagi, cahaya senja, riak, dan permukaan air bagai cermin berubah di setiap ronde. Medan dan garis tepi kolam dibuat ulang dalam 3D dari data ketinggian dan peta yang nyata.\n\n● Kontrol mudah\nStik kiri untuk mendayung, stik kanan untuk membidik, SHOT untuk memanah. Beralih antara tampilan dari belakang tengu dan dari mata tengu sendiri, lalu zoom untuk membidik dengan cermat.\n\nTersedia dalam 24 bahasa. Berisi iklan.",
+  "screenshots": [
+   "6.3inch/id-1-title.jpg",
+   "6.3inch/id-2-aim.jpg",
+   "6.3inch/id-3-white-horse.jpg",
+   "6.3inch/id-4-result.jpg"
+  ]
+ },
+ "th": {
+  "play": "th",
+  "name": "นักธนูเทพ: สระกวาง 3D",
+  "subtitle": "ยิงธนูล่ากวางจากเรือกลางบึง",
+  "keywords": "ยิงธนู,ธนู,ลูกศร,ล่าสัตว์,นักล่า,กวาง,เทนงุ,โยไค,ญี่ปุ่น,ทะเลสาบ,เรือ,สไนเปอร์,ยิง,ใบไม้แดง,ม้าขาว",
+  "promotionalText": "สวมบทเทนงุ ยิงธนูใส่กวางจากเรือลำเล็กกลางสระน้ำที่นิ่งราวกระจก",
+  "description": "เรือลำเล็กลอยอยู่กลางสระน้ำที่นิ่งราวกระจก ลึกเข้าไปในหุบเขาของจังหวัดนากาโนะ ประเทศญี่ปุ่น เล่ากันว่าที่นี่คือที่ซึ่งเทพเจ้าเคยยิงกวาง และตอนนี้ก็ถึงตาของคุณแล้ว\n\nสวมบทเทนงุ ภูตแห่งขุนเขาที่มีปีกในตำนานพื้นบ้านญี่ปุ่น แล้วยิงกวางที่ลงมาจากป่าและถนนสู่ริมน้ำ คุณมีเวลา 3 นาที และลูกธนูไม่จำกัด ยิงโดนตัวหนึ่ง ตัวถัดไปก็จะลงมาในทันที ยิงยิ่งเร็ว ยิ่งได้คะแนนมาก\n\n● ง้าง รอ ปล่อย\nกด SHOT แล้วเทนงุจะง้างคันธนู ลูกธนูจะพุ่งออกไปในอีกราว 1 วินาที ทิศทางเล็งจะถูกกำหนดทันทีที่กด จึงต้องเล็งดักหน้ากวางที่กำลังเดิน และจับจังหวะให้ดี ยิงโดนหัวได้คะแนน ×1.5 และยิ่งยิงไกลยิ่งได้คะแนนมาก\n\n● ม้าขาว\nบางครั้งจะมีม้าขาวปรากฏตัวที่ริมฝั่ง การยิงม้าขาวได้ถือเป็นเกียรติอันยิ่งใหญ่ แต่ม้าขาวจะรวบรวมแสงแล้วยิงใส่เรือของคุณ เมื่อเห็นแสงเรืองขึ้น ให้พายเรือหลบ ไม่เช่นนั้นเทนงุจะพลัดตกลงไปในสระ\n\n● ทิวทัศน์ใหม่ทุกรอบ\nใบไม้ผลิเขียวสด ใบไม้เปลี่ยนสี ปลายฤดูใบไม้ร่วง และต้นฤดูหนาว หมอกยามเช้า แสงยามเย็น ระลอกคลื่น และผิวน้ำนิ่งราวกระจกจะเปลี่ยนไปทุกรอบ ภูมิประเทศและแนวชายฝั่งสร้างขึ้นใหม่เป็น 3D จากข้อมูลความสูงและข้อมูลแผนที่จริง\n\n● ควบคุมง่าย\nสติกซ้ายใช้พายเรือ สติกขวาใช้เล็ง และ SHOT ใช้ยิง สลับมุมมองได้ระหว่างมุมจากด้านหลังเทนงุกับมุมมองผ่านสายตาของเทนงุ และซูมเข้าเพื่อเล็งอย่างแม่นยำ\n\nรองรับ 24 ภาษา มีโฆษณา",
+  "screenshots": [
+   "6.3inch/th-1-title.jpg",
+   "6.3inch/th-2-aim.jpg",
+   "6.3inch/th-3-white-horse.jpg",
+   "6.3inch/th-4-result.jpg"
+  ]
+ },
+ "vi": {
+  "play": "vi",
+  "name": "Cung Thủ Thần: Hồ Hươu 3D",
+  "subtitle": "Bắn cung săn hươu trên thuyền",
+  "keywords": "bắn cung,cung,tên,săn bắn,thợ săn,hươu,nai,tengu,yokai,nhật bản,hồ,thuyền,bắn tỉa,bắn súng,ngựa",
+  "promotionalText": "Hóa thân thành tengu, giương cung bắn hươu từ thuyền trên mặt hồ lặng như gương.",
+  "description": "Một con thuyền nhỏ trôi trên mặt hồ lặng như gương, sâu trong vùng núi Nagano, Nhật Bản. Tương truyền nơi đây một vị thần từng bắn hạ con hươu. Giờ đến lượt bạn.\n\nHóa thân thành tengu, linh vật có cánh của núi rừng trong truyện dân gian Nhật Bản, và bắn những con hươu từ rừng và con đường đi xuống mép nước. Bạn có 3 phút và tên không giới hạn. Hạ được một con, con tiếp theo sẽ xuống ngay, nên bắn càng nhanh, điểm càng cao.\n\n● Kéo, chờ, buông\nNhấn SHOT, tengu sẽ kéo căng dây cung và mũi tên bay đi khoảng một giây sau đó. Hướng ngắm được chốt ngay khi bạn nhấn, nên hãy ngắm đón đầu những con hươu đang đi và canh đúng thời điểm. Trúng đầu được ×1.5 điểm, bắn càng xa điểm càng cao.\n\n● Bạch mã\nThỉnh thoảng một con Bạch mã xuất hiện trên bờ. Hạ được nó là một vinh dự lớn, nhưng nó sẽ tụ ánh sáng rồi bắn về phía thuyền của bạn. Khi thấy ánh sáng lóe lên, hãy chèo thuyền né đi, nếu không tengu sẽ ngã nhào xuống hồ.\n\n● Mỗi lượt một cảnh sắc mới\nLá non, Lá đỏ, Cuối thu và Đầu đông. Sương sớm, nắng chiều, mặt nước gợn sóng hay lặng như gương đều thay đổi sau mỗi lượt. Địa hình và đường bờ hồ được tái hiện 3D từ dữ liệu độ cao và bản đồ thực tế.\n\n● Điều khiển đơn giản\nCần trái để chèo, cần phải để ngắm, SHOT để bắn. Chuyển đổi giữa góc nhìn từ phía sau tengu và góc nhìn qua mắt tengu, phóng to để ngắm thật kỹ.\n\nHỗ trợ 24 ngôn ngữ. Có quảng cáo.",
+  "screenshots": [
+   "6.3inch/vi-1-title.jpg",
+   "6.3inch/vi-2-aim.jpg",
+   "6.3inch/vi-3-white-horse.jpg",
+   "6.3inch/vi-4-result.jpg"
+  ]
+ },
+ "tr": {
+  "play": "tr-TR",
+  "name": "İlahi Okçu: Geyik Gölü 3D",
+  "subtitle": "Japonya'da tekneden okçuluk",
+  "keywords": "okçuluk,yay,ok,av,avcı,geyik,tengu,yokai,japonya,göl,gölet,tekne,keskin nişancı,atış,sonbahar,at",
+  "promotionalText": "Bir tengu ol, ayna gibi durgun bir göldeki kayıktan yayla geyik avla.",
+  "description": "Japonya'nın Nagano dağlarının derinliklerinde, ayna gibi durgun bir gölde küçük bir kayık süzülüyor. Söylenceye göre bir tanrı bir zamanlar burada bir geyik vurmuş. Şimdi sıra sende.\n\nJapon halk inançlarındaki kanatlı dağ ruhu tengu ol ve ormandan ve yoldan su kıyısına inen geyikleri vur. 3 dakikan ve sınırsız okun var. Her av, bir sonraki geyiği hemen getirir; ne kadar hızlı vurursan o kadar çok puan alırsın.\n\n● Ger, bekle, bırak\nSHOT'a bastığında tengu yayı gerer; ok yaklaşık bir saniye sonra fırlar. Nişan, bastığın anda sabitlenir; bu yüzden yürüyen geyiklerin önüne nişan al ve atışını iyi zamanla. Kafa vuruşları ×1.5 puan getirir, uzak atışlar daha çok puan kazandırır.\n\n● Beyaz at\nBazen kıyıda bir beyaz at belirir. Onu vurmak büyük bir onurdur, ama ışık toplayıp kayığına doğru fırlatır. Parıltıyı gördüğünde kürek çekip kaç, yoksa tengu göle yuvarlanır.\n\n● Her turda farklı bir manzara\nTaze yeşil, güz renkleri, geç sonbahar ve erken kış. Sabah sisi, akşam ışığı, dalgacıklar ve ayna gibi durgun su her turda değişir. Arazi ve kıyı çizgisi, gerçek yükseklik ve harita verilerinden 3D olarak yeniden oluşturulmuştur.\n\n● Kolay kontroller\nSol çubukla kürek çek, sağ çubukla nişan al, SHOT ile atış yap. Tengunun arkasından bakan görünüm ile tengunun kendi gözünden görünüm arasında geçiş yap ve dikkatle nişan almak için yakınlaştır.\n\n24 dilde oynanabilir. Reklam içerir.",
+  "screenshots": [
+   "6.3inch/tr-TR-1-title.jpg",
+   "6.3inch/tr-TR-2-aim.jpg",
+   "6.3inch/tr-TR-3-white-horse.jpg",
+   "6.3inch/tr-TR-4-result.jpg"
+  ]
+ },
+ "nl-NL": {
+  "play": "nl-NL",
+  "name": "Goddelijke Schutter: Herten 3D",
+  "subtitle": "Boogschieten vanuit een boot",
+  "keywords": "boog,pijl,jacht,jager,hert,tengu,yokai,japan,meer,vijver,boot,sluipschutter,schieten,herfst,paard",
+  "promotionalText": "Als tengu schiet je vanuit een bootje op een spiegelgladde vijver op herten.",
+  "description": "Diep in de bergen van Nagano, Japan, drijft een bootje op een vijver zo stil als een spiegel. Men zegt dat een god hier ooit een hert schoot. Nu is het jouw beurt.\n\nWord een tengu, een gevleugelde berggeest uit de Japanse folklore, en schiet op de herten die uit het bos en van de weg naar de waterkant komen. Je hebt drie minuten en onbeperkt pijlen. Na elke treffer komt het volgende hert snel, dus hoe sneller je raakt, hoe hoger je score.\n\n● Spannen, wachten, loslaten\nDruk op SHOT en de tengu spant de boog; de pijl vliegt ongeveer een seconde later weg. Je richting ligt vast zodra je drukt, dus mik voor lopende herten uit en kies het juiste moment. Een hoofdtreffer levert ×1,5 op, en schoten van verder weg leveren meer punten op.\n\n● Het witte paard\nSoms verschijnt er een wit paard aan de oever. Het neerleggen is een grote eer, maar het verzamelt licht en vuurt dat af op je boot. Zie je de gloed, roei dan weg om uit te wijken, anders tuimelt de tengu in de vijver.\n\n● Elke ronde een ander landschap\nFris groen, herfstkleuren, late herfst en vroege winter. Ochtendmist, avondlicht, rimpelingen en spiegelglad water wisselen elke ronde. Het terrein en de oever zijn in 3D nagebouwd op basis van echte hoogte- en kaartgegevens.\n\n● Eenvoudige besturing\nLinkerstick om te roeien, rechterstick om te richten, SHOT om te schieten. Wissel tussen een camera achter de tengu en de blik door de ogen van de tengu, en zoom in om nauwkeurig te richten.\n\nBeschikbaar in 24 talen. Bevat advertenties.",
+  "screenshots": [
+   "6.3inch/nl-NL-1-title.jpg",
+   "6.3inch/nl-NL-2-aim.jpg",
+   "6.3inch/nl-NL-3-white-horse.jpg",
+   "6.3inch/nl-NL-4-result.jpg"
+  ]
+ },
+ "pl": {
+  "play": "pl-PL",
+  "name": "Boski Łucznik: Jeleni Staw 3D",
+  "subtitle": "Łucznictwo z łodzi w Japonii",
+  "keywords": "łuk,strzała,polowanie,myśliwy,jeleń,tengu,yokai,japonia,jezioro,staw,łódź,snajper,strzelanie,koń",
+  "promotionalText": "Jako tengu strzelasz z łuku do jeleni z łodzi na stawie gładkim jak lustro.",
+  "description": "Głęboko w górach Nagano w Japonii po stawie gładkim jak lustro dryfuje mała łódź. Mówi się, że niegdyś bóg ustrzelił tu jelenia. Teraz twoja kolej.\n\nWciel się w tengu, skrzydlatego ducha gór z japońskich podań, i strzelaj do jeleni schodzących z lasu i drogi nad brzeg wody. Masz trzy minuty i nieskończenie wiele strzał. Po każdym trafieniu szybko schodzi kolejny jeleń, więc im szybciej trafiasz, tym więcej punktów zdobywasz.\n\n● Napnij, czekaj, puść\nNaciśnij SHOT, a tengu napnie łuk; strzała poleci mniej więcej sekundę później. Cel ustala się w chwili naciśnięcia, więc bierz poprawkę na idące jelenie i wyczuj moment. Trafienie w głowę daje ×1,5 punktów, a dalsze strzały są warte więcej.\n\n● Biały koń\nCzasem na brzegu pojawia się biały koń. Ustrzelenie go to wielki zaszczyt, ale koń zbiera światło i wystrzeliwuje je w twoją łódź. Gdy zobaczysz blask, odpłyń, by uniknąć ciosu, inaczej tengu wpadnie do stawu.\n\n● Za każdym razem inny krajobraz\nŚwieża zieleń, barwy jesieni, późna jesień i wczesna zima. Poranna mgła, wieczorne światło, zmarszczki na wodzie i tafla gładka jak lustro zmieniają się w każdej rundzie. Ukształtowanie terenu i linia brzegu zostały odtworzone w 3D na podstawie prawdziwych danych wysokościowych i map.\n\n● Proste sterowanie\nLewa gałka służy do wiosłowania, prawa do celowania, a SHOT do strzału. Przełączaj widok zza pleców tengu i oczami tengu, a przybliżaj obraz, by celować dokładnie.\n\nDostępna w 24 językach. Zawiera reklamy.",
+  "screenshots": [
+   "6.3inch/pl-PL-1-title.jpg",
+   "6.3inch/pl-PL-2-aim.jpg",
+   "6.3inch/pl-PL-3-white-horse.jpg",
+   "6.3inch/pl-PL-4-result.jpg"
+  ]
+ },
+ "uk": {
+  "play": "uk",
+  "name": "Божественний лучник: Олені 3D",
+  "subtitle": "Полювання з луком з човна",
+  "keywords": "лук,стріла,полювання,мисливець,олень,тенгу,йокай,японія,озеро,став,човен,снайпер,стрільба,осінь,кінь",
+  "promotionalText": "Станьте тенґу й стріляйте з лука в оленів із човна на дзеркально тихому ставку.",
+  "description": "Глибоко в горах Наґано, в Японії, маленький човен дрейфує ставком, тихим, наче дзеркало. Кажуть, що колись тут бог підстрелив оленя. Тепер ваша черга.\n\nСтаньте тенґу, крилатим гірським духом японських переказів, і стріляйте в оленів, які спускаються з лісу й дороги до води. У вас три хвилини й безліч стріл. Після кожного влучання наступний олень з’являється швидко, тож що швидше влучаєте, то більше очок.\n\n● Натягни, зачекай, відпусти\nНатисніть SHOT, і тенґу натягне лук; стріла полетить приблизно за секунду. Приціл фіксується в момент натискання, тож беріть упередження на оленів, що йдуть, і вгадуйте момент. Влучання в голову дає ×1,5 очка, а постріли здалеку цінуються вище.\n\n● Білий кінь\nІноді на березі з’являється білий кінь. Здолати його — велика честь, але він збирає світло й випускає його у ваш човен. Побачивши сяйво, відпливіть убік, інакше тенґу шубовсне у ставок.\n\n● Щоразу інший краєвид\nСвіжа зелень, осінні барви, пізня осінь і рання зима. Ранковий туман, вечірнє світло, брижі й дзеркально тиха вода змінюються щораунду. Рельєф і берегова лінія відтворені в 3D за реальними даними висот і картографічними даними.\n\n● Просте керування\nЛівий стік, щоб веслувати, правий стік, щоб цілитися, SHOT, щоб стріляти. Перемикайтеся між видом з-за спини тенґу та поглядом очима тенґу, а наближення допоможе прицілитися точніше.\n\nДоступно 24 мовами. Містить рекламу.",
+  "screenshots": [
+   "6.3inch/uk-1-title.jpg",
+   "6.3inch/uk-2-aim.jpg",
+   "6.3inch/uk-3-white-horse.jpg",
+   "6.3inch/uk-4-result.jpg"
+  ]
+ },
+ "bn-BD": {
+  "play": "bn-BD",
+  "name": "দিব্য ধনুর্ধর: হরিণ পুকুর 3D",
+  "subtitle": "নৌকা থেকে তীর-ধনুকে হরিণ শিকার",
+  "keywords": "তীরন্দাজি,ধনুক,তীর,শিকার,শিকারি,হরিণ,তেঙ্গু,ইয়োকাই,জাপান,হ্রদ,পুকুর,নৌকা,স্নাইপার,শুটিং,ঘোড়া",
+  "promotionalText": "তেংগু হয়ে আয়নার মতো স্থির পুকুরে নৌকা থেকে ধনুক দিয়ে হরিণ শিকার করুন।",
+  "description": "জাপানের নাগানোর পাহাড়ের গভীরে, আয়নার মতো স্থির এক পুকুরে একটি ছোট নৌকা ভেসে আছে। লোককথা বলে, এখানে একসময় এক দেবতা একটি হরিণকে তীর মেরেছিলেন। এবার আপনার পালা।\n\nজাপানি লোককথার ডানাওয়ালা পাহাড়ি আত্মা তেংগু হয়ে উঠুন, আর বন ও রাস্তা থেকে জলের ধারে নেমে আসা হরিণদের দিকে তীর ছুড়ুন। হাতে তিন মিনিট সময় আর অফুরন্ত তীর। প্রতিটি শিকারের পর পরের হরিণ তাড়াতাড়ি নেমে আসে, তাই যত দ্রুত লক্ষ্যভেদ করবেন, তত বেশি পয়েন্ট।\n\n● টানুন, অপেক্ষা করুন, ছাড়ুন\nSHOT চাপলেই তেংগু ধনুক টানে; প্রায় এক সেকেন্ড পরে তীর ছোটে। চাপার মুহূর্তেই নিশানা স্থির হয়ে যায়, তাই হাঁটতে থাকা হরিণের একটু সামনে নিশানা করুন আর সঠিক সময় বেছে নিন। মাথায় লাগলে ×1.5 পয়েন্ট, আর যত দূর থেকে, তত বেশি পয়েন্ট।\n\n● সাদা ঘোড়া\nকখনও কখনও তীরে একটি সাদা ঘোড়া দেখা দেয়। একে ফেলতে পারা বড় গৌরবের, কিন্তু সে আলো জমিয়ে আপনার নৌকার দিকে ছোড়ে। আলোর ঝলক দেখলেই দাঁড় বেয়ে সরে যান, নইলে তেংগু পুকুরে পড়ে যাবে।\n\n● প্রতি রাউন্ডে নতুন দৃশ্য\nনতুন সবুজ, শরতের রং, হেমন্ত আর শীতের শুরু। ভোরের কুয়াশা, সন্ধ্যার আলো, মৃদু ঢেউ আর আয়নার মতো স্থির জল প্রতি রাউন্ডে বদলে যায়। ভূখণ্ড আর তীরের রেখা আসল উচ্চতা ও মানচিত্রের ডেটা থেকে 3D-তে তৈরি করা হয়েছে।\n\n● সহজ নিয়ন্ত্রণ\nবাম স্টিকে দাঁড় বান, ডান স্টিকে নিশানা করুন, SHOT দিয়ে তীর ছুড়ুন। তেংগুর পেছন থেকে দেখা আর তেংগুর নিজের চোখ দিয়ে দেখার মধ্যে বদল করুন, আর জুম করে ভালো করে নিশানা করুন।\n\n24টি ভাষায় পাওয়া যায়। বিজ্ঞাপন রয়েছে।",
+  "screenshots": [
+   "6.3inch/bn-BD-1-title.jpg",
+   "6.3inch/bn-BD-2-aim.jpg",
+   "6.3inch/bn-BD-3-white-horse.jpg",
+   "6.3inch/bn-BD-4-result.jpg"
+  ]
+ },
+ "ur-PK": {
+  "play": "ur",
+  "name": "الٰہی تیرانداز: ہرن تالاب 3D",
+  "subtitle": "کشتی سے تیر کمان سے ہرن شکار",
+  "keywords": "تیراندازی,کمان,تیر,شکار,شکاری,ہرن,تینگو,یوکائی,جاپان,جھیل,تالاب,کشتی,اسنائپر,نشانہ,گھوڑا",
+  "promotionalText": "تینگو بنیں اور آئینے جیسے تالاب پر کشتی میں بیٹھ کر کمان سے ہرنوں کا شکار کریں۔",
+  "description": "ناگانو، جاپان کے پہاڑوں کی گہرائی میں، آئینے جیسے ساکن تالاب پر ایک چھوٹی کشتی تیر رہی ہے۔ روایت ہے کہ کبھی یہاں ایک دیوتا نے ہرن کو تیر مارا تھا۔ اب آپ کی باری ہے۔\n\nجاپانی لوک کہانیوں کی پروں والی پہاڑی روح، تینگو بنیں، اور جنگل اور سڑک سے پانی کے کنارے اترنے والے ہرنوں کو نشانہ بنائیں۔ آپ کے پاس تین منٹ اور بے شمار تیر ہیں۔ ہر شکار کے بعد اگلا ہرن جلد اتر آتا ہے، اس لیے جتنی تیزی سے نشانہ لگائیں گے، اتنا زیادہ اسکور ہوگا۔\n\n● کھینچیں، رکیں، چھوڑیں\nSHOT دبانے پر تینگو کمان کھینچتا ہے اور تقریباً ایک سیکنڈ بعد تیر چھوٹتا ہے۔ نشانہ دباتے ہی طے ہو جاتا ہے، اس لیے چلتے ہوئے ہرن کے آگے نشانہ لیں اور صحیح لمحے کا انتظار کریں۔ سر پر نشانہ ×1.5 پوائنٹس دیتا ہے، اور جتنا دور کا نشانہ، اتنے زیادہ پوائنٹس۔\n\n● سفید گھوڑا\nکبھی کبھی کنارے پر ایک سفید گھوڑا ظاہر ہوتا ہے۔ اسے گرانا بڑے اعزاز کی بات ہے، لیکن وہ روشنی جمع کر کے آپ کی کشتی پر چھوڑتا ہے۔ چمک نظر آئے تو چپو چلا کر بچ نکلیں، ورنہ تینگو تالاب میں گر جائے گا۔\n\n● ہر بار نیا منظر\nتازہ ہریالی، خزاں کے رنگ، اواخرِ خزاں اور اوائلِ سرما۔ صبح کی دھند، شام کی روشنی، ہلکی لہریں اور آئینے جیسا ساکن پانی ہر بار بدل جاتے ہیں۔ زمین اور ساحل کو حقیقی بلندی اور نقشے کے ڈیٹا سے 3D میں دوبارہ بنایا گیا ہے۔\n\n● آسان کنٹرولز\nبائیں اسٹک سے چپو، دائیں اسٹک سے نشانہ، اور SHOT سے تیر۔ تینگو کے پیچھے سے منظر اور تینگو کی اپنی آنکھوں سے منظر کے درمیان بدلیں، اور احتیاط سے نشانہ لینے کے لیے زوم کریں۔\n\n24 زبانوں میں دستیاب۔ اس میں اشتہارات شامل ہیں۔",
+  "screenshots": [
+   "6.3inch/ur-1-title.jpg",
+   "6.3inch/ur-2-aim.jpg",
+   "6.3inch/ur-3-white-horse.jpg",
+   "6.3inch/ur-4-result.jpg"
+  ]
+ },
+ "sw": {
+  "play": "sw",
+  "name": "Upinde wa Kimungu: Kulungu 3D",
+  "subtitle": "Upinde na mshale kutoka mashua",
+  "keywords": "upinde,mshale,uwindaji,mwindaji,kulungu,tengu,yokai,japani,ziwa,bwawa,mashua,kulenga,farasi",
+  "promotionalText": "Kuwa tengu na uwapige kulungu kwa upinde ukiwa mtumbwini kwenye bwawa tulivu.",
+  "description": "Mtumbwi mdogo unaelea juu ya bwawa lililotulia kama kioo, ndani kabisa ya milima ya Nagano, Japani. Hekaya inasema kwamba hapa mungu mmoja aliwahi kumpiga kulungu kwa mshale. Sasa ni zamu yako.\n\nKuwa tengu, roho wa milimani mwenye mabawa kutoka hadithi za jadi za Japani, na uwapige kulungu wanaoshuka kutoka msituni na barabarani hadi kando ya maji. Una dakika tatu na mishale isiyoisha. Kila unapomwangusha mmoja, kulungu anayefuata hushuka haraka, kwa hiyo ukipiga kwa kasi zaidi, unapata alama nyingi zaidi.\n\n● Vuta, subiri, achilia\nBonyeza SHOT na tengu huvuta upinde; mshale huruka baada ya takriban sekunde moja. Shabaha hubaki pale ulipolenga ulipobonyeza, kwa hiyo lenga mbele ya kulungu wanaotembea na upige kwa wakati ufaao. Kupiga kichwani kunatoa alama ×1.5, na mapigo ya mbali zaidi hupata alama zaidi.\n\n● Farasi mweupe\nMara kwa mara farasi mweupe hutokea ufukweni. Kumwangusha ni heshima kubwa, lakini hukusanya mwanga na kuufyatua kuelekea mtumbwi wako. Ukiona mng'ao huo, piga kasia mbali ili kuukwepa, la sivyo tengu ataanguka bwawani.\n\n● Mandhari tofauti kila mzunguko\nKijani kibichi, rangi za kupukutika, mwisho wa kupukutika na mwanzo wa baridi. Ukungu wa asubuhi, mwanga wa jioni, viwimbi na maji tulivu kama kioo hubadilika kila mzunguko. Ardhi na ufuo vimeundwa upya kwa 3D kutokana na data halisi ya miinuko na ramani.\n\n● Vidhibiti rahisi\nKijiti cha kushoto kupiga kasia, kijiti cha kulia kulenga, SHOT kupiga. Badilisha kati ya mwonekano kutoka nyuma ya tengu na macho ya tengu mwenyewe, na ukuze picha ili kulenga kwa uangalifu.\n\nUnapatikana kwa lugha 24. Una matangazo.",
+  "screenshots": [
+   "6.3inch/sw-1-title.jpg",
+   "6.3inch/sw-2-aim.jpg",
+   "6.3inch/sw-3-white-horse.jpg",
+   "6.3inch/sw-4-result.jpg"
+  ]
+ },
+ "ta-IN": {
+  "play": "ta-IN",
+  "name": "தெய்வ வில்லாளி: மான் குளம் 3D",
+  "subtitle": "படகிலிருந்து வில் மான் வேட்டை",
+  "keywords": "வில்வித்தை,வில்,அம்பு,வேட்டை,வேட்டைக்காரர்,மான்,தெங்கு,யோகாய்,ஜப்பான்,ஏரி,குளம்,படகு,குதிரை",
+  "promotionalText": "தெங்குவாக மாறி, அமைதியான குளத்தில் படகிலிருந்து மான்களை வில்லால் எய்யுங்கள்.",
+  "description": "ஜப்பானின் நாகானோ மலைகளின் ஆழத்தில், கண்ணாடி போன்ற அமைதியான குளத்தில் ஒரு சிறு படகு மிதக்கிறது. ஒரு காலத்தில் ஒரு தெய்வம் இங்கே மானை எய்ததாகப் புராணம் கூறுகிறது. இப்போது உங்கள் முறை.\n\nஜப்பானிய நாட்டுப்புறக் கதைகளின் இறக்கைகள் கொண்ட மலை ஆவியான தெங்குவாக மாறி, காட்டிலிருந்தும் சாலையிலிருந்தும் நீர்க்கரைக்கு இறங்கி வரும் மான்களை எய்யுங்கள். உங்களிடம் 3 நிமிடங்களும் அளவற்ற அம்புகளும் உள்ளன. ஒவ்வொரு வேட்டைக்குப் பிறகும் அடுத்த மான் விரைவில் இறங்கி வரும் — எவ்வளவு வேகமாகத் தாக்குகிறீர்களோ, அவ்வளவு அதிகப் புள்ளிகள்.\n\n● இழு, காத்திரு, விடு\nSHOT அழுத்தினால் தெங்கு வில்லை இழுக்கிறது; சுமார் ஒரு வினாடிக்குப் பின் அம்பு பாய்கிறது. அழுத்திய கணத்திலேயே குறி நிலைபெறுவதால், நடக்கும் மான்களுக்குச் சற்று முன்னால் குறிவைத்து, சரியான நேரத்தைத் தேர்ந்தெடுங்கள். தலையில் தாக்கினால் ×1.5 புள்ளிகள்; தொலைவு அதிகமானால் புள்ளிகளும் அதிகம்.\n\n● வெள்ளைக் குதிரை\nசில நேரங்களில் கரையில் ஒரு வெள்ளைக் குதிரை தோன்றும். அதை வீழ்த்துவது பெரும் கௌரவம், ஆனால் அது ஒளியைத் திரட்டி உங்கள் படகை நோக்கிச் சுடும். ஒளிர்வைக் கண்டதும் துடுப்பு போட்டு விலகித் தப்புங்கள், இல்லையெனில் தெங்கு குளத்தில் விழும்.\n\n● ஒவ்வொரு சுற்றிலும் புதிய நிலக்காட்சி\nஇளம் பசுமை, இலையுதிர் வண்ணங்கள், பின் இலையுதிர்காலம், முன்பனிக்காலம். காலைப் பனிமூட்டம், மாலை ஒளி, சிற்றலைகள், கண்ணாடி போன்ற அமைதியான நீர் ஒவ்வொரு சுற்றிலும் மாறுகின்றன. நிலப்பரப்பும் கரையோரமும் உண்மையான உயரம் மற்றும் வரைபடத் தரவிலிருந்து 3D-யில் மறுஉருவாக்கம் செய்யப்பட்டுள்ளன.\n\n● எளிய கட்டுப்பாடுகள்\nஇடது ஸ்டிக்கால் துடுப்பு போடுங்கள், வலது ஸ்டிக்கால் குறிவையுங்கள், SHOT மூலம் எய்யுங்கள். தெங்குவின் பின்னாலிருந்து காட்சிக்கும் தெங்குவின் கண்கள் வழியான காட்சிக்கும் இடையே மாறலாம்; கவனமாகக் குறிவைக்கப் பெரிதாக்கலாம்.\n\n24 மொழிகளில் கிடைக்கிறது. விளம்பரங்கள் உள்ளன.",
+  "screenshots": [
+   "6.3inch/ta-IN-1-title.jpg",
+   "6.3inch/ta-IN-2-aim.jpg",
+   "6.3inch/ta-IN-3-white-horse.jpg",
+   "6.3inch/ta-IN-4-result.jpg"
+  ]
+ }
+}

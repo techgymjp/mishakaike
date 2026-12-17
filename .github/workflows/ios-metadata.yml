@@ -1,0 +1,48 @@
+name: iOS store listing (App Store Connect)
+
+# docs/store/ios/listings.json の各言語の掲載文とスクリーンショットを App Store Connect に登録する。
+# 手で動かす (Actions → iOS store listing → Run workflow)。審査への提出はしない
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: '言語を絞る (カンマ区切りの App Store の言語コード。空なら全部)'
+        required: false
+        default: ''
+      screenshots:
+        description: 'スクリーンショットも入れ替える'
+        type: boolean
+        default: true
+
+concurrency:
+  group: ios-metadata
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install
+        run: python3 -m pip install --quiet pyjwt cryptography
+
+      - name: Upload the store listing
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          BUNDLE_ID: jp.techgym.mishakaike
+          ONLY: ${{ inputs.only }}
+          SCREENSHOTS: ${{ inputs.screenshots }}
+        run: |
+          export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$ASC_KEY_PATH"' EXIT
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$ASC_KEY_PATH"
+          export VERSION="$(node -p "require('./package.json').version")"
+          python3 scripts/asc_metadata.py
