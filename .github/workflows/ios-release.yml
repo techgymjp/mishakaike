@@ -25,6 +25,11 @@ concurrency:
   group: ios-release-${{ github.ref }}
   cancel-in-progress: true
 
+# bash は pipefail 付きで動かす（xcodebuild の失敗を | tail で見落とさないように）
+defaults:
+  run:
+    shell: bash
+
 jobs:
   upload:
     if: github.ref_name == github.event.repository.default_branch
@@ -109,7 +114,8 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          export PROFILE_NAME="$(python3 scripts/ios_profile.py)"
+          PROFILE_NAME="$(python3 scripts/ios_profile.py)"
+          export PROFILE_NAME
           echo "PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
           # アプリ本体の Release だけを手動署名 (配布用の証明書とプロファイル) にする
           python3 - <<'PY'

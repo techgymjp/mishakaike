@@ -23,6 +23,11 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 
+# shell: bash を明示すると pipefail 付きになる（既定の bash -e では | tail で失敗を見落とす）
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     runs-on: macos-latest
