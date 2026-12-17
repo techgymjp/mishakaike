@@ -1275,6 +1275,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
     document.body.classList.toggle('playing', m === 'play');
     boat.visible = m !== 'off';
     env.setControls(m === 'off');
+    if (m === 'play') requestAnimationFrame(fitRoundBtns);
     music.setScene(m === 'result' ? 'result' : m === 'play' || m === 'paused' ? 'play' : 'title');
     if (m === 'title') { show('title'); fitTitle(); ui.best.textContent = best ? t('title.best', { n: best.toLocaleString() }) : ''; }
     else if (m === 'play') show('hud');
@@ -1373,9 +1374,21 @@ export function createGame({ scene, camera, renderer, T, env }) {
     while (el.scrollWidth > el.clientWidth + 1 && fs > 18) { fs -= 2; el.style.fontSize = fs + 'px'; }
   }
   addEventListener('resize', fitTitle);
+  // 丸いボタン (遠・視点) の文字が長い言語 (タミル語など) は、はみ出さないように小さくする
+  function fitRoundBtns() {
+    for (const el of [ui.zoomBtn, ui.viewBtn]) {
+      if (!el) continue;
+      el.style.removeProperty('font-size');
+      if (!el.offsetWidth) continue;
+      let fs = parseFloat(getComputedStyle(el).fontSize);
+      const rg = document.createRange(); rg.selectNodeContents(el);
+      while (rg.getBoundingClientRect().width > el.clientWidth * 0.84 && fs > 8) { fs -= 1; el.style.setProperty('font-size', fs + 'px', 'important'); }
+    }
+  }
   onLang(() => {
     langSel.value = lang();
     fitTitle();
+    fitRoundBtns();
     const d = describe(scenery);
     ui.scene.textContent = d.line; ui.sceneWind.textContent = d.wind; ui.poem.textContent = d.poem;
     updateBgmBtn();

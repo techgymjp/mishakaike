@@ -126,7 +126,7 @@ body.touch .stick { display: block; }
 #joy { left: 92px; top: calc(100% - 104px); }
 #aimJoy { left: calc(100% - 196px); top: calc(100% - 104px); }
 #aimJoy .knob { background: rgba(190,225,255,0.5); }
-#fireBtn, #zoomBtn, #viewBtn { display: none; position: absolute; border-radius: 50% !important; font-family: "Hiragino Mincho ProN", serif !important; }
+#fireBtn, #zoomBtn, #viewBtn { display: none; position: absolute; border-radius: 50% !important; white-space: nowrap; overflow: hidden; font-family: "Hiragino Mincho ProN", serif !important; }
 body.touch #fireBtn { display: block; right: 18px; bottom: 18px; width: 86px; height: 86px; padding: 0 !important; font-size: 16px !important;
   font-family: sans-serif !important; font-weight: bold; letter-spacing: 0.05em; color: #fff !important;
   background: radial-gradient(#ff7a5a, #c8321e) !important; box-shadow: 0 4px 0 #6d1a0d; border: none !important; }
