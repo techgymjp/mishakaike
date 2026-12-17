@@ -89,9 +89,9 @@ npm run ios:open
 そのあと「配信」タブ（iOS App のバージョン）で入力します。文章は `docs/store/ios/listing.md` にまとめてあります。
 
 **各言語の掲載文とスクリーンショットは、GitHub Actions で登録できます**（7 章の Secrets が必要）。GitHub の「Actions」→「iOS store listing (App Store Connect)」→「Run workflow」。
-`docs/store/ios/listings.json`（23 言語の名前・サブタイトル・キーワード・プロモーション用テキスト・概要・スクリーンショット）を、App 情報とバージョンのページに入れます（サポート URL・マーケティング URL・プライバシーポリシー URL・著作権も）。言語を絞るときは `only` に App Store の言語コード（例：`ja,en-US`）。審査への提出はしません。
+`docs/store/ios/listings.json`（23 言語の名前・サブタイトル・キーワード・プロモーション用テキスト・概要・スクリーンショット）を、App 情報とバージョンのページに入れます（サポート URL・マーケティング URL・プライバシーポリシー URL・著作権も）。審査へのメモ（`docs/store/ios/review-notes.txt`）も入れます。言語を絞るときは `only` に App Store の言語コード（例：`ja,en-US`）。審査への提出はしません。
 ゲームは 24 言語ですが、スワヒリ語は App Store が対応していないので、掲載は 23 言語です。
-画面で入れるものは、App のプライバシー、年齢制限、コンテンツの配信権、価格、ビルドの選択、審査へのメモ、ヘッダと検索結果の画像です。
+画面で入れるものは、App のプライバシー、年齢制限、コンテンツの配信権、価格、ビルドの選択、審査の連絡先、ヘッダと検索結果の画像です。
 
 | 項目 | 入力内容 |
 | --- | --- |

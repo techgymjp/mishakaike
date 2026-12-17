@@ -4,7 +4,7 @@
 入力: docs/store/ios/listings.json (App Store の言語コード → 名前・サブタイトル・キーワード・プロモーション用テキスト・概要・スクリーンショット)
 環境変数: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH, BUNDLE_ID, VERSION (package.json の version)
           ONLY (カンマ区切りの言語コード。空なら全部), SCREENSHOTS (true/false)
-審査への提出はしない (App のプライバシーなどは App Store Connect の画面で入れる)。
+審査へのメモ (docs/store/ios/review-notes.txt) も入れる。審査への提出はしない (App のプライバシーなどは App Store Connect の画面で入れる)。
 """
 import hashlib, json, os, sys, time, urllib.error, urllib.request
 import jwt  # PyJWT
@@ -115,6 +115,21 @@ try:
     print(f"バージョン {version} ({state(ver)}) 著作権 OK")
 except ApiError as e:
     errors.append(f'バージョン: {e}')
+    print(errors[-1])
+
+# ---- App Review に関する情報 (メモ。ログイン不要)。連絡先は App Store Connect の画面で入れる
+notes = open(os.path.join(STORE, 'review-notes.txt')).read().strip()
+try:
+    rd = call('GET', f"/appStoreVersions/{ver['id']}/appStoreReviewDetail").get('data')
+    attrs = {'notes': notes, 'demoAccountRequired': False}
+    if rd:
+        call('PATCH', f"/appStoreReviewDetails/{rd['id']}", {'data': {'type': 'appStoreReviewDetails', 'id': rd['id'], 'attributes': attrs}})
+    else:
+        call('POST', '/appStoreReviewDetails', {'data': {'type': 'appStoreReviewDetails', 'attributes': attrs,
+             'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': ver['id']}}}}})
+    print(f'審査へのメモ OK ({len(notes)} 文字)')
+except ApiError as e:
+    errors.append(f'審査へのメモ: {e}')
     print(errors[-1])
 
 # ---- バージョンの各言語 (概要・キーワード・プロモーション用テキスト・URL)
