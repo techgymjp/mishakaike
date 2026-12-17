@@ -32,7 +32,7 @@ const UNITS = {
     },
     // iOS 用の本番広告ユニット（AdMob で iOS アプリを登録して作ったものを入れる）
     production: {
-      interstitial: '',
+      interstitial: 'ca-app-pub-6411535997477460/2066698938',
       rewarded: '',
       banner: 'ca-app-pub-6411535997477460/4692862270',
     },

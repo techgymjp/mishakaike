@@ -45,7 +45,7 @@ jobs:
       - name: Check AdMob iOS IDs
         if: env.HAS_ASC == 'true'
         run: |
-          if grep -q 'ca-app-pub-3940256099942544' ios/App/App/Info.plist || node -e "process.exit(/ios:[\s\S]*?production:\s*{\s*interstitial: ''/.test(require('fs').readFileSync('src/game/ads.js','utf8')) ? 0 : 1)"; then
+          if grep -q 'ca-app-pub-3940256099942544' ios/App/App/Info.plist || node -e "const m=/ios:[\s\S]*?production:\s*{([^}]*)}/.exec(require('fs').readFileSync('src/game/ads.js','utf8')); process.exit(!m || /: ''/.test(m[1]) ? 0 : 1)"; then
             echo "::notice::iOS 用の AdMob の ID がまだ入っていないので、アップロードしません"
           else
             echo "GO=true" >> "$GITHUB_ENV"
