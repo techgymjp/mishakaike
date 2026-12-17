@@ -88,6 +88,11 @@ npm run ios:open
 最初に App Store Connect の「アプリ」→「＋」→「新規 App」で、プラットフォーム iOS、名前、プライマリ言語（日本語）、Bundle ID `jp.techgym.mishakaike`、SKU（例：`mishakaike`）を入れて作ります（Bundle ID が出てこなければ、Apple Developer の「Identifiers」で先に登録する）。
 そのあと「配信」タブ（iOS App のバージョン）で入力します。文章は `docs/store/ios/listing.md` にまとめてあります。
 
+**各言語の掲載文とスクリーンショットは、GitHub Actions で登録できます**（7 章の Secrets が必要）。GitHub の「Actions」→「iOS store listing (App Store Connect)」→「Run workflow」。
+`docs/store/ios/listings.json`（23 言語の名前・サブタイトル・キーワード・プロモーション用テキスト・概要・スクリーンショット）を、App 情報とバージョンのページに入れます（サポート URL・マーケティング URL・プライバシーポリシー URL・著作権も）。言語を絞るときは `only` に App Store の言語コード（例：`ja,en-US`）。審査への提出はしません。
+ゲームは 24 言語ですが、スワヒリ語は App Store が対応していないので、掲載は 23 言語です。
+画面で入れるものは、App のプライバシー、年齢制限、コンテンツの配信権、価格、ビルドの選択、審査へのメモ、ヘッダと検索結果の画像です。
+
 | 項目 | 入力内容 |
 | --- | --- |
 | スクリーンショット | 「Dynamic Island 搭載 iPhone（中型ディスプレイ）」の欄に、`docs/store/ios/6.3inch/` の 2622 × 1206（横向き、JPEG）を入れる。日本語（ja-）と英語（en-）各 4 枚（1 タイトル、2 狙う、3 白馬、4 結果）。6.9 インチ（2868 × 1320）は受け付けられない |
