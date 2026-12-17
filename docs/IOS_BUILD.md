@@ -96,7 +96,7 @@ npm run ios:open
 | 項目 | 入力内容 |
 | --- | --- |
 | スクリーンショット | 「Dynamic Island 搭載 iPhone（中型ディスプレイ）」の欄に、`docs/store/ios/6.3inch/` の 2622 × 1206（横向き、JPEG）を入れる。日本語（ja-）と英語（en-）各 4 枚（1 タイトル、2 狙う、3 白馬、4 結果）。6.9 インチ（2868 × 1320）は受け付けられない |
-| ヘッダ・検索結果 | 「ヘッダと検索結果」タブに `docs/store/ios/appstore-header-3840x1646.jpg` と `appstore-search-3840x2560.jpg`（文字は入れていない。App Store がアプリ名を重ねる）。ヘッダを入れたら検索結果も必ず入れる |
+| ヘッダ・検索結果 | 「ヘッダと検索結果」タブに `docs/store/ios/appstore-header-3840x1646.png` と `appstore-search-3840x2560.png`（PNG。JPEG は上がらなかった。大きすぎて上がらないときは `docs/store/ios/light/` の軽量版。文字は入れていない。App Store がアプリ名を重ねる）。ヘッダを入れたら検索結果も必ず入れる |
 | 名前・サブタイトル・プロモーション用テキスト・概要・キーワード | `docs/store/ios/listing.md`（日本語と英語。英語はローカリゼーションに「英語（米国）」を追加して入れる） |
 | サポート URL | https://techgym.jp/ |
 | マーケティング URL | https://techgym.jp/column/claude-code-game-mishakaike/ |
