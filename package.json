@@ -7,13 +7,17 @@
     "build": "node scripts/build-web.js",
     "build:app": "node scripts/build-web.js --app",
     "android:sync": "npm run build:app && npx cap sync android",
-    "android:open": "npx cap open android"
+    "android:open": "npx cap open android",
+    "ios:sync": "npm run build:app && npx cap sync ios",
+    "ios:release": "ADMOB_MODE=production npm run build:app && npx cap sync ios",
+    "ios:open": "npx cap open ios"
   },
   "dependencies": {
     "@capacitor-community/admob": "^8.2.1",
     "@capacitor/android": "8.5.2",
     "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.5.2",
+    "@capacitor/ios": "8.5.2",
     "@capacitor/share": "8.0.3"
   },
   "devDependencies": {

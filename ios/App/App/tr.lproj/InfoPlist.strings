@@ -1,0 +1,4 @@
+/* App Tracking Transparency prompt */
+"NSUserTrackingUsageDescription" = "Bu tanımlayıcı, size daha ilgili reklamlar göstermek için kullanılır. Oyun reklamlar sayesinde ücretsizdir.";
+
+"CFBundleDisplayName" = "İlahi Okçu";

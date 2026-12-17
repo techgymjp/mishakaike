@@ -1,0 +1,4 @@
+/* App Tracking Transparency prompt */
+"NSUserTrackingUsageDescription" = "Цей ідентифікатор використовується, щоб показувати вам доречнішу рекламу. Гра безкоштовна завдяки рекламі.";
+
+"CFBundleDisplayName" = "Божественний лучник";

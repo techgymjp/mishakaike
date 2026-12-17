@@ -1541,7 +1541,7 @@ export function createGame({ scene, camera, renderer, T, env }) {
   ui.start.onclick = afterAd(() => startRound(false));
   ui.helpBtn.onclick = () => show('help');
   ui.helpBack.onclick = afterAd(() => show('title'));
-  ui.backToGame.onclick = () => setMode('title');
+  ui.backToGame.onclick = () => setMode('title'); // @web-only 地形ビューアからゲームへ
   ui.resume.onclick = afterAd(() => { setMode('play'); requestLock(); });
   ui.quit.onclick = afterAd(toTitle);
   ui.again.onclick = afterAd(() => startRound(true));

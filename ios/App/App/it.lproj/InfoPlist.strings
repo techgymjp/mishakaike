@@ -1,0 +1,4 @@
+/* App Tracking Transparency prompt */
+"NSUserTrackingUsageDescription" = "Questo identificatore serve a mostrarti annunci più pertinenti. Il gioco è gratuito grazie alla pubblicità.";
+
+"CFBundleDisplayName" = "Arciere Divino";

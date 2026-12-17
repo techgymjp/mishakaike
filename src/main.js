@@ -22,7 +22,8 @@ const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeou
 
 // ---------------------------------------------------------------- renderer
 const canvas = document.getElementById('c');
-const STILL = params.has('still'); // 検証用: 1フレームずつ描画
+let STILL = false;
+STILL = params.has('still'); // @web-only 検証用: 1フレームずつ描画
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: STILL });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, MOBILE ? 1 : QUALITY < 1 ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -97,8 +98,10 @@ function updateSun() {
     water.material.uniforms.sunDir.value.copy(sunDir);
     water.material.uniforms.sunColor.value.copy(sun.color).multiplyScalar(sun.intensity * 0.6);
   }
+  // @web-only-start
   document.getElementById('timeLabel').textContent =
     `${String(Math.floor(state.hour)).padStart(2, '0')}:${String(Math.round((state.hour % 1) * 60) % 60).padStart(2, '0')}`;
+  // @web-only-end
 }
 
 // ---------------------------------------------------------------- world
@@ -129,12 +132,14 @@ async function init() {
   scene.add(mist.group);
   updateSun();
   setView('shore', true);
+  // @web-only-start
   const m = T.meta;
   document.getElementById('info').innerHTML =
     `水面標高 ${m.waterLevel} m · 堤体 ${m.damCrest} m<br>` +
     `池の面積 約 ${(m.pondAreaM2 / 10000).toFixed(2)} ha · 最大水深 約 ${m.maxDepth} m<br>` +
     `樹木 ${forest.counts.total.toLocaleString()} 本 (カラマツ ${forest.counts.larch.toLocaleString()} / シラカバ ${forest.counts.birch} / 広葉樹 ${forest.counts.oak} / スギ ${forest.counts.sugi} / アカマツ ${forest.counts.pine})<br>` +
     `中心 ${m.origin.lat.toFixed(5)}°N, ${m.origin.lon.toFixed(5)}°E`;
+  // @web-only-end
   game = createGame({ scene, camera, renderer, T, env });
   await game.boot();
   progress.textContent = t('load.audio');
@@ -159,9 +164,11 @@ const env = {
     SEASON_BTN(state.season);
     Object.assign(state, { hour: sc.hour, fog: sc.fog, wind: sc.wind });
     windDir = sc.windDir;
+    // @web-only-start
     document.getElementById('time').value = sc.hour;
     document.getElementById('wind').value = sc.wind;
     document.getElementById('fog').value = sc.fog;
+    // @web-only-end
     water.material.uniforms.frozen.value = 0; // 舟を浮かべるので凍結前の初冬
     updateSun();
   },
@@ -205,7 +212,7 @@ function setView(name, instant = false) {
   const [c, t] = VIEWS[name];
   const cp = viewPos(c);
   const tp = new THREE.Vector3(t[0], t[2], -t[1]);
-  if (state.walk) toggleWalk(false);
+  if (state.walk) toggleWalk(false); // @web-only
   if (instant) {
     camera.position.copy(cp);
     controls.target.copy(tp);
@@ -216,6 +223,7 @@ function setView(name, instant = false) {
 }
 
 // ---------------------------------------------------------------- walk mode
+// @web-only-start 地形ビューアの散策と操作パネル（Web 版だけ）
 const keys = {};
 let yaw = 0, pitch = 0;
 addEventListener('keydown', (e) => { keys[e.code] = true; });
@@ -292,6 +300,7 @@ document.getElementById('wind').addEventListener('input', (e) => { state.wind = 
 document.getElementById('fog').addEventListener('input', (e) => { state.fog = +e.target.value; updateSun(); });
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
 document.getElementById('walk').addEventListener('click', () => toggleWalk());
+// @web-only-end
 
 addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -301,7 +310,7 @@ addEventListener('resize', () => {
 
 // ---------------------------------------------------------------- loop
 let last = performance.now();
-const elevEl = document.getElementById('elev');
+const elevEl = document.getElementById('elev'); // @web-only
 let frame = 0;
 function loop() {
   const now = performance.now();
@@ -319,7 +328,7 @@ function loop() {
       if (flight.t >= 1) flight = null;
     }
     if (gameOn) { /* */ }
-    else if (state.walk) updateWalk(dt);
+    else if (state.walk) updateWalk(dt); // @web-only
     else {
       controls.update();
       // 地面にめり込まない
@@ -335,8 +344,9 @@ function loop() {
     water.material.uniforms.time.value += dt;
     mist.update(dt, state.fog + (1 - smoothstep(7, 9.5, state.hour)) * 0.15, state.wind, windDir, scene.fog.color);
     water.material.uniforms.wind.value = state.wind;
-    if ((frame++ & 15) === 0)
-      elevEl.textContent = Math.round(T.heightAt(c.x, -c.z) + T.meta.waterLevel).toLocaleString();
+    frame++;
+    if ((frame & 15) === 0) // @web-only
+      elevEl.textContent = Math.round(T.heightAt(c.x, -c.z) + T.meta.waterLevel).toLocaleString(); // @web-only
     if (MOBILE && (frame & 1) === 0) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
     game.renderOverlay();
@@ -344,7 +354,7 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-// 検証用 API (?still): 視点を即時に設定して1フレーム描画
+// @web-only-start 検証用 API (?still): 視点を即時に設定して1フレーム描画
 window.__still = (view, opts = {}) => {
   Object.assign(state, opts);
   updateSun();
@@ -363,6 +373,7 @@ window.__still = (view, opts = {}) => {
   if (opts.overlay) game.renderOverlay();
   return true;
 };
+// @web-only-end
 
 init().catch((e) => {
   console.error(e);

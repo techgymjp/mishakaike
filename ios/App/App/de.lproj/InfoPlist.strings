@@ -1,0 +1,4 @@
+/* App Tracking Transparency prompt */
+"NSUserTrackingUsageDescription" = "Diese Kennung wird verwendet, um dir passendere Werbung zu zeigen. Dank Werbung ist das Spiel kostenlos.";
+
+"CFBundleDisplayName" = "Göttlicher Schütze";

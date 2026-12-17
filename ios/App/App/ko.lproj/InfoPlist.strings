@@ -1,0 +1,4 @@
+/* App Tracking Transparency prompt */
+"NSUserTrackingUsageDescription" = "이 식별자는 더 관련성 높은 광고를 보여 드리는 데 사용됩니다. 광고 덕분에 게임을 무료로 즐길 수 있습니다.";
+
+"CFBundleDisplayName" = "신의 궁수";

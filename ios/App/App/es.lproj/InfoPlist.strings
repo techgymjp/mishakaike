@@ -1,0 +1,4 @@
+/* App Tracking Transparency prompt */
+"NSUserTrackingUsageDescription" = "Este identificador se usa para mostrarte anuncios más relevantes. El juego es gratis gracias a los anuncios.";
+
+"CFBundleDisplayName" = "Arquero Divino";

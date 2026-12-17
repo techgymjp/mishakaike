@@ -87,6 +87,7 @@
         <tr><td data-i18n="help.view">視点 (後ろ / 目)</td><td>V</td><td data-i18n="hud.viewBtn">視点</td></tr>
         <tr><td data-i18n="help.misc">一時停止 · 消音 · BGM</td><td>P · M · B</td><td>—</td></tr>
       </table>
+      <p class="credit">Elevation: AWS Terrain Tiles (Mapzen) · Map data © OpenStreetMap contributors (ODbL) · Rendering: three.js (MIT)</p>
       <div class="btns"><button id="gHelpBack" class="primary" data-i18n="help.back">戻る</button></div>
     </section>
 
@@ -141,6 +142,7 @@
     </section>
   </div>
 
+  <!-- @web-only-start 地形ビューア（Web 版だけ） -->
   <header id="hud">
     <h1>御射鹿池 <span>Mishaka-ike</span></h1>
     <p class="loc">長野県茅野市豊平 奥蓼科 · 標高 <b id="elev">1,525</b> m</p>
@@ -192,6 +194,7 @@
   </aside>
 
   <div id="help">ドラッグ: 回転 · 右ドラッグ: 移動 · ホイール: ズーム</div>
+  <!-- @web-only-end -->
 
   <script type="module" src="src/main.js"></script>
 </body>

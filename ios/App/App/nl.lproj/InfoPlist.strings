@@ -1,0 +1,4 @@
+/* App Tracking Transparency prompt */
+"NSUserTrackingUsageDescription" = "Deze ID wordt gebruikt om je relevantere advertenties te tonen. Dankzij advertenties is het spel gratis.";
+
+"CFBundleDisplayName" = "Goddelijke Schutter";

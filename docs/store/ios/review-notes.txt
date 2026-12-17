@@ -1,0 +1,22 @@
+1. Purpose and audience: Divine Archer: Deer Pond 3D is a free 3D archery game for ages 12+. The player is a tengu (a winged folklore spirit) in a boat on Mishaka Pond, Nagano, Japan, and shoots deer that come to the shore with a bow. A round lasts 3 minutes.
+
+2. How to use: No login or account. Tap "Set Out" (舟を出す) on the title screen. Left stick: row. Right stick: aim. SHOT: draw and release. 24 languages; follows the device language and can be changed on the title screen.
+
+3. External services: Google AdMob (banner, interstitial and rewarded ads) with Google's consent form (UMP) and App Tracking Transparency, and the iOS share sheet for the score. Rewarded ads are optional: one lets the player return to the boat once per game after falling into the pond. No other services, accounts or in-app purchases.
+
+4. Regional differences: None, except that the ad consent form and the "Ad settings" link appear only where required (e.g. EEA/UK).
+
+5. Regulated content / third-party material: Not a regulated industry. No blood: a hit deer stumbles into the water. The terrain is built from open data (AWS Terrain Tiles/Mapzen elevation, OpenStreetMap ODbL map data), credited on the "How to Play" screen. Rendering uses three.js (MIT). All 3D models, music and sounds are original (built in code, synthesized in real time).
+
+6. Originality (Guideline 4.3): Divine Archer is an original app that we designed and built ourselves. It does not copy or imitate any other app, and it is not made from a template, purchased source code or a re-skin of another game. The 3D model of the real Mishaka Pond and its forest, the tengu archer, deer, white horse, boat, music and sounds were created specifically for this app. It is also not a template-based variation of our other apps. Each of our games has its own game system that we designed and programmed individually for that title, and we do not reuse a game template from one app to make another, even when two of our games are in the same genre. This game's system (draw-and-release archery with arrow drop, wind and leading moving targets; deer that walk down to the water, graze and flee when startled; a white horse that charges light and fires it at the boat, dodged by rowing; rowing on the pond; seasons, time of day and mist that change every round) was built only for this title, and its gameplay, content and visuals are its own. Only standard technical parts, such as the Capacitor app shell and the AdMob ad integration, are shared across our apps. We publish this game as a single app with one Bundle ID; there are no other versions of it on the App Store (no free/paid editions or regional copies).
+
+7. App functionality (Guideline 4.2): Not a website wrapper. All content (code, terrain data, 3D models, music, sounds, texts) is bundled and playable offline; only ads and sharing need a connection. Uses native iOS features (share sheet, App Tracking Transparency).
+
+8. Features that appear only in some situations (Guideline 5.6): No hidden, dormant or remotely enabled features. The app behaves the same during review as for all users and does not download or run code. Parts that appear only in some situations:
+- "Back to the boat?" panel: after the white horse's light knocks the tengu into the pond, once per game, if more than 5 seconds remain; closes after 6 seconds. "Watch ad & return" shows a rewarded ad and returns the player to the boat; "End game" or no ad ends the round.
+- White horse: appears on the shore from time to time.
+- Interstitial ad: on starting a round, returning to the title, resuming from pause and playing again (only if one has loaded).
+- Banner ad: title, How to Play, pause and results screens only, never during play.
+- "Ad settings" link: only where the consent form is required (e.g. EEA/UK).
+- Switching apps pauses the game. Hardware keyboard: P pause, V view, M mute, B music.
+The app contains no debug menu, no test switches and no links to other app stores.

@@ -1,4 +1,4 @@
-// Google AdMob 広告（Android アプリのときだけ動く。Web 版では何もしない）
+// Google AdMob 広告（Android / iOS アプリのときだけ動く。Web 版では何もしない）
 //
 // 広告を出す場面（docs/ANDROID.md の「広告の基本ルール」）
 //   バナー        … タイトル・遊び方・一時停止・結果の画面だけ（画面の下中央）。プレイ中は出さない
@@ -6,18 +6,36 @@
 //   リワード広告  … 白馬の光で池に落ちたとき「広告を見て舟に戻る」（1 ゲーム 1 回）
 import { native, plugin } from './native.js';
 
+const platform = native && window.Capacitor.getPlatform() === 'ios' ? 'ios' : 'android';
+
+// AdMob では Android と iOS を別のアプリとして登録しているので、広告ユニットも OS ごとに分かれている
 const UNITS = {
-  // Google 公式のテスト用広告ユニット
-  test: {
-    interstitial: 'ca-app-pub-3940256099942544/1033173712',
-    rewarded: 'ca-app-pub-3940256099942544/5224354917',
-    banner: 'ca-app-pub-3940256099942544/9214589741',
+  android: {
+    // Google 公式のテスト用広告ユニット
+    test: {
+      interstitial: 'ca-app-pub-3940256099942544/1033173712',
+      rewarded: 'ca-app-pub-3940256099942544/5224354917',
+      banner: 'ca-app-pub-3940256099942544/9214589741',
+    },
+    // 本番の広告ユニット（空の種類は本番ビルドで出さない）
+    production: {
+      interstitial: 'ca-app-pub-6411535997477460/6771929382',
+      rewarded: 'ca-app-pub-6411535997477460/9453933042',
+      banner: 'ca-app-pub-6411535997477460/4046382056',
+    },
   },
-  // 本番の広告ユニット（AdMob で作成したら入れる。空の種類は本番ビルドで出さない）
-  production: {
-    interstitial: 'ca-app-pub-6411535997477460/6771929382',
-    rewarded: 'ca-app-pub-6411535997477460/9453933042',
-    banner: 'ca-app-pub-6411535997477460/4046382056',
+  ios: {
+    test: {
+      interstitial: 'ca-app-pub-3940256099942544/4411468910',
+      rewarded: 'ca-app-pub-3940256099942544/1712485313',
+      banner: 'ca-app-pub-3940256099942544/2435281174',
+    },
+    // iOS 用の本番広告ユニット（AdMob で iOS アプリを登録して作ったものを入れる）
+    production: {
+      interstitial: '',
+      rewarded: '',
+      banner: '',
+    },
   },
 };
 const RETRY_MS = 20000; // 読み込みに失敗したら少し待って再挑戦する
@@ -25,7 +43,7 @@ const WAIT_MS = 8000;   // 表示するときに読み込み中なら、ここ�
 
 const AdMob = native ? plugin('AdMob') : null;
 const testing = window.AD_MODE !== 'production';
-const ids = UNITS[testing ? 'test' : 'production'];
+const ids = UNITS[platform][testing ? 'test' : 'production'];
 
 let ready = false;           // 広告をリクエストしてよい状態（初期化と同意確認が済んだ）
 let showing = false;
@@ -79,6 +97,14 @@ async function init() {
     privacyRequired = consent.privacyOptionsRequirementStatus === 'REQUIRED';
   } catch (e) {
     ready = true;
+  }
+  // iOS では、広告用の ID を使ってよいか（App Tracking Transparency）を利用者に確認する。
+  // 同意確認のあとに一度だけ出る。断られても広告は出せる（パーソナライズされないだけ）
+  if (platform === 'ios') {
+    try {
+      const { status } = await AdMob.trackingAuthorizationStatus();
+      if (status === 'notDetermined') await AdMob.requestTrackingAuthorization();
+    } catch (e) {}
   }
   AdMob.addListener('bannerAdSizeChanged', (info) => { bannerHeight = (info && info.height) || 0; applyBannerSpace(); });
   AdMob.addListener('bannerAdFailedToLoad', () => { bannerHeight = 0; applyBannerSpace(); });

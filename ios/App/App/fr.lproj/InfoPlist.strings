@@ -1,0 +1,4 @@
+/* App Tracking Transparency prompt */
+"NSUserTrackingUsageDescription" = "Cet identifiant sert à vous montrer des publicités plus pertinentes. Le jeu est gratuit grâce à la publicité.";
+
+"CFBundleDisplayName" = "Archer Divin";

@@ -1,0 +1,4 @@
+/* App Tracking Transparency prompt */
+"NSUserTrackingUsageDescription" = "உங்களுக்குப் பொருத்தமான விளம்பரங்களைக் காட்ட இந்த அடையாளங்காட்டி பயன்படுத்தப்படுகிறது. விளம்பரங்களால் இந்த விளையாட்டு இலவசம்.";
+
+"CFBundleDisplayName" = "தெய்வ வில்லாளி";

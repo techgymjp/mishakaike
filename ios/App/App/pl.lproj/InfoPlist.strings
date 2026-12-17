@@ -1,0 +1,4 @@
+/* App Tracking Transparency prompt */
+"NSUserTrackingUsageDescription" = "Ten identyfikator służy do wyświetlania trafniejszych reklam. Dzięki reklamom gra jest darmowa.";
+
+"CFBundleDisplayName" = "Boski Łucznik";

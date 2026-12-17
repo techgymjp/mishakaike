@@ -1,0 +1,4 @@
+/* App Tracking Transparency prompt */
+"NSUserTrackingUsageDescription" = "此識別碼用於向你顯示更相關的廣告。本遊戲因廣告而免費。";
+
+"CFBundleDisplayName" = "神射手";

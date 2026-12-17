@@ -35,6 +35,13 @@ if (app) {
     fs.writeFileSync(f, kept.join('\n'));
   };
   strip('src/game/game.js');
+  strip('src/main.js');
   strip('index.html');
+  // アプリ版には「Google Play で手に入れよう」の文言を入れない（iOS 審査で他ストアに触れないため）
+  const langDir = path.join(out, 'src', 'game', 'lang');
+  for (const f of fs.readdirSync(langDir)) {
+    const fp = path.join(langDir, f);
+    fs.writeFileSync(fp, fs.readFileSync(fp, 'utf8').split('\n').filter((l) => !l.includes("'store.play'")).join('\n'));
+  }
 }
 console.log(`built web assets into www/ (${app ? 'app' : 'web'}, ads: ${mode}, version: ${version})`);

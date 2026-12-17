@@ -127,6 +127,14 @@ Capacitor で Android アプリにしています（パッケージ名 `jp.techg
 - 戻るボタン: プレイ中は一時停止、タイトルと結果画面ではアプリを終了。別アプリに切り替えると自動で一時停止
 - 署名付き AAB（Google Play 用）は、リポジトリの Secrets にアップロード鍵を登録すると作られる（`ADMOB_MODE=production`）
 
+## iOS アプリ
+
+Android と同じ Capacitor で iOS アプリにしています（Bundle ID `jp.techgym.mishakaike`、iPhone・横画面固定、`ios/`）。Mac での作業手順と App Store の審査へのメモは [docs/IOS_BUILD.md](docs/IOS_BUILD.md)、ストアの文章と画像は `docs/store/ios/` にあります。
+
+- `npm run ios:sync`（テスト広告）/ `npm run ios:release`（本番広告）→ `npm run ios:open` で Xcode を開く
+- `.github/workflows/ios.yml` が push のたびにシミュレーター向けのビルドを確認し、`ios-release.yml` は Secrets と iOS 用の AdMob の ID がそろうと TestFlight にアップロードする
+- アプリ用のビルド（`build:app`）では、Web 版だけの要素（Google Play へのリンク、SNS のシェアボタン、地形ビューア、検証用の `?still` など）を取り除く（App Store の Guideline 5.6 対策）
+
 ## 注意
 
 湖岸線・道路・水路の平面位置は OSM に基づきます。**水面標高・水深・堤体の高さは資料と地形からの推定**です（公開 DEM の解像度では池そのものは写っていません）。

@@ -1,0 +1,4 @@
+/* App Tracking Transparency prompt */
+"NSUserTrackingUsageDescription" = "Kitambulisho hiki hutumika kukuonyesha matangazo yanayokufaa zaidi. Mchezo huu ni bure kwa sababu ya matangazo.";
+
+"CFBundleDisplayName" = "Upinde wa Kimungu";

@@ -1,0 +1,4 @@
+/* App Tracking Transparency prompt */
+"NSUserTrackingUsageDescription" = "يُستخدم هذا المعرّف لعرض إعلانات أكثر ملاءمة لك. اللعبة مجانية بفضل الإعلانات.";
+
+"CFBundleDisplayName" = "الرامي الإلهي";
