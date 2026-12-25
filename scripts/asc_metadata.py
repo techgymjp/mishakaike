@@ -67,7 +67,8 @@ def state(o):
     return a.get('appVersionState') or a.get('appStoreState') or a.get('state') or ''
 
 
-EDITABLE = {'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY', 'WAITING_FOR_REVIEW'}
+EDITABLE = {'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'}
+IN_REVIEW = {'WAITING_FOR_REVIEW', 'IN_REVIEW', 'PENDING_DEVELOPER_RELEASE', 'PROCESSING_FOR_DISTRIBUTION'}
 
 listings = json.load(open(os.path.join(STORE, 'listings.json')))
 only = [x.strip() for x in os.environ.get('ONLY', '').split(',') if x.strip()]
@@ -83,6 +84,12 @@ if not apps:
 app = apps[0]
 print(f"アプリ: {app['attributes']['name']} (主言語 {app['attributes'].get('primaryLocale')})")
 
+# ---- バージョン (なければ作る。バージョン番号を package.json に合わせる)
+vers = all_pages(f"/apps/{app['id']}/appStoreVersions?filter[platform]=IOS")
+ver = next((v for v in vers if state(v) in EDITABLE), None)
+busy = next((v for v in vers if state(v) in IN_REVIEW), None)
+if busy and not ver:
+    sys.exit(f"バージョン {busy['attributes']['versionString']} が審査中 ({state(busy)}) なので、何も変えずに終わります")
 # ---- App 情報 (名前・サブタイトル・プライバシーポリシー URL)
 infos = all_pages(f"/apps/{app['id']}/appInfos")
 info = next((i for i in infos if state(i) not in ('READY_FOR_DISTRIBUTION', 'READY_FOR_SALE')), infos[0])
@@ -100,9 +107,6 @@ for loc, d in listings.items():
         errors.append(f'[{loc}] 名前・サブタイトル: {e}')
         print(errors[-1])
 
-# ---- バージョン (なければ作る。バージョン番号を package.json に合わせる)
-vers = all_pages(f"/apps/{app['id']}/appStoreVersions?filter[platform]=IOS")
-ver = next((v for v in vers if state(v) in EDITABLE), None)
 if not ver:
     ver = call('POST', '/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': version},
                'relationships': {'app': {'data': {'type': 'apps', 'id': app['id']}}}}})['data']
