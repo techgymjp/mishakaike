@@ -108,7 +108,8 @@ if not ver:
                'relationships': {'app': {'data': {'type': 'apps', 'id': app['id']}}}}})['data']
     print(f'バージョン {version} を作成')
 attrs = {'copyright': COPYRIGHT}
-if ver['attributes']['versionString'] != version:
+# バージョン番号は、まだ提出していない (PREPARE_FOR_SUBMISSION) ときか、VERSION_FORCE のときだけ合わせる
+if ver['attributes']['versionString'] != version and (state(ver) == 'PREPARE_FOR_SUBMISSION' or os.environ.get('VERSION_FORCE') == 'true'):
     attrs['versionString'] = version
 try:
     call('PATCH', f"/appStoreVersions/{ver['id']}", {'data': {'type': 'appStoreVersions', 'id': ver['id'], 'attributes': attrs}})

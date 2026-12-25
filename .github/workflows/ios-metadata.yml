@@ -13,6 +13,10 @@ on:
         description: 'スクリーンショットも入れ替える'
         type: boolean
         default: true
+      version:
+        description: 'App Store Connect のバージョン番号を指定して書き換える (通常は空。空なら package.json の version を、未提出のときだけ使う)'
+        required: false
+        default: ''
 
 concurrency:
   group: ios-metadata
@@ -44,5 +48,6 @@ jobs:
           export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
           trap 'rm -f "$ASC_KEY_PATH"' EXIT
           echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$ASC_KEY_PATH"
-          export VERSION="$(node -p "require('./package.json').version")"
+          export VERSION="${{ inputs.version }}"
+          if [ -n "$VERSION" ]; then export VERSION_FORCE=true; else export VERSION="$(node -p "require('./package.json').version")"; fi
           python3 scripts/asc_metadata.py
